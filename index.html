@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>China leads intake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--bg:light-dark(#ffffff,#0f1a18);--card:light-dark(#ffffff,#16241f);--ink:light-dark(#14211e,#eef3ef);--mute:light-dark(#5b6b66,#a7b6b0);--line:light-dark(#d9e2dd,#2b3b36);--field:light-dark(#f6f8f6,#1c2c27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--g);color:#fff;padding:34px 0 84px}
+header h1{font-size:clamp(32px,8vw,46px)}
+header p{color:var(--lime);margin:12px 0 0;max-width:52ch}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Add your China leads</h1>
+    <p>BNI Abundance Singapore team. Drop in WeChat profile screenshots or paste their intro text. Claude translates, removes duplicates and adds everyone to the shared lead tracker.</p>
+  </div>
+</header>
+
+<style>
+main{margin-top:-60px}
+form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px;box-shadow:0 10px 30px rgba(0,40,30,.12)}
+.step{margin-bottom:26px}
+.step:last-of-type{margin-bottom:18px}
+label.h,.h{display:block;font-weight:600;font-size:17px;margin-bottom:4px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);font-weight:500}
+.chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:140px;border:2px dashed var(--line);border-radius:14px;background:var(--field);text-align:center;padding:18px;cursor:pointer}
+.drop.over{border-color:var(--g);background:light-dark(#eef7e6,#1d3129)}
+.drop b{font-size:17px}
+.drop span{color:var(--mute);font-size:14px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}
+.thumbs div{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--field)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:18px;line-height:1}
+textarea{width:100%;font:16px/1.5 Inter,sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:12px;padding:12px;resize:vertical}
+textarea:focus{border-color:var(--g);outline:none}
+#text{min-height:170px}
+#notes{min-height:80px}
+.send{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--coral);color:#1b0d09;font-weight:700;font-size:18px}
+.send:disabled{opacity:.55;cursor:default}
+#msg{margin:12px 0 0;font-size:15px;min-height:1.5em}
+#msg.err{color:var(--coral);font-weight:600}
+.done{display:none;text-align:center;padding:18px 6px}
+.done h2{font-size:28px;color:var(--g)}
+:root[data-theme=dark] .done h2{color:var(--lime)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .done h2{color:var(--lime)}}
+.done p{color:var(--mute)}
+.ghost{min-height:48px;padding:10px 22px;border-radius:12px;border:1.5px solid var(--g);background:transparent;color:var(--ink);font-weight:600}
+</style>
+<main class="wrap">
+  <form id="f" novalidate>
+    <div id="formbody">
+      <div class="step">
+        <span class="h">1. Who are you?</span>
+        <div class="chips" id="who" role="group" aria-label="Your name"></div>
+      </div>
+
+      <div class="step">
+        <span class="h">2. Screenshots</span>
+        <p class="hint">WeChat profile cards, name cards, or intro images. Add as many as you like.</p>
+        <label class="drop" id="drop">
+          <input type="file" id="files" accept="image/*" multiple>
+          <b>Tap to add images</b>
+          <span>or drag them here, or paste from your clipboard</span>
+        </label>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+
+      <div class="step">
+        <label class="h" for="text">3. Paste profile text</label>
+        <p class="hint">Their write-up, intro or bio. Chinese is fine. You can paste several people at once.</p>
+        <textarea id="text" placeholder="Paste here…"></textarea>
+      </div>
+
+      <div class="step">
+        <label class="h" for="notes">4. Anything to add? <span style="font-weight:400;color:var(--mute)">(optional)</span></label>
+        <p class="hint">Where you met, what they want, who in the team should follow up.</p>
+        <textarea id="notes" placeholder="e.g. Met at the Shenzhen dinner, looking for factory space in SG"></textarea>
+      </div>
+
+      <button class="send" id="send" type="submit" disabled>Send to the tracker</button>
+      <p id="msg" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="done" id="done">
+      <h2>Received, thank you</h2>
+      <p id="donetxt"></p>
+      <button class="ghost" type="button" id="again">Add more leads</button>
+    </div>
+  </form>
+</main>
+
+<style>
+.tally{padding-top:34px;padding-bottom:46px}
+.tally h2{font-size:24px;margin-bottom:6px}
+.bars{display:grid;gap:10px;margin:16px 0 10px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 34px;align-items:center;gap:10px;font-size:15px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--g);min-width:4px}
+:root[data-theme=dark] .bar i{background:var(--lime)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .bar i{background:var(--lime)}}
+.bar b{text-align:right}
+.small{color:var(--mute);font-size:14px}
+</style>
+<section class="tally wrap">
+  <h2>Received so far</h2>
+  <p class="hint" id="total">Loading…</p>
+  <div class="bars" id="bars"></div>
+  <p class="small">Questions? Contact Celestine at celestine@piquantideas.com or WeChat CelestKoh.</p>
+</section>
+
+<script>
+{
+const SAVE_URL = ""; // Google Apps Script web app URL (ends in /exec)
+const TEAM=["Celestine Koh","Vance Lim","Jim Wong","Eisen","Ian Tan"];
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let me=store.get("cl-who"),pending=[],busy=false;
+if(!TEAM.includes(me))me=null;
+$("text").value=store.get("cl-text")||"";
+$("notes").value=store.get("cl-notes")||"";
+
+function drawWho(){
+  $("who").innerHTML=TEAM.map(n=>`<button type="button" class="chip" aria-pressed="${n===me}" data-n="${n}">${n}</button>`).join("");
+}
+$("who").addEventListener("click",e=>{
+  const b=e.target.closest(".chip");if(!b)return;
+  me=b.dataset.n;store.set("cl-who",me);drawWho();check();
+});
+drawWho();
+
+function addFiles(list){
+  for(const f of list){
+    if(!f.type.startsWith("image/"))continue;
+    if(pending.length>=15){msg("You can send up to 15 screenshots at a time. Send these, then add the rest.",true);break}
+    pending.push({file:f,url:URL.createObjectURL(f)});
+  }
+  drawThumbs();check();
+}
+function drawThumbs(){
+  const t=$("thumbs");t.textContent="";
+  pending.forEach((p,i)=>{
+    const d=document.createElement("div");
+    const img=document.createElement("img");img.src=p.url;img.alt="Screenshot "+(i+1);
+    const x=document.createElement("button");x.type="button";x.textContent="×";x.setAttribute("aria-label","Remove screenshot "+(i+1));
+    x.onclick=()=>{URL.revokeObjectURL(p.url);pending.splice(i,1);drawThumbs();check()};
+    d.append(img,x);t.append(d);
+  });
+}
+$("files").addEventListener("change",e=>{addFiles(e.target.files);e.target.value=""});
+const drop=$("drop");
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+document.addEventListener("paste",e=>{const fs=[...(e.clipboardData?.files||[])];if(fs.length)addFiles(fs)});
+$("text").addEventListener("input",()=>{store.set("cl-text",$("text").value);check()});
+$("notes").addEventListener("input",()=>store.set("cl-notes",$("notes").value));
+
+function msg(t,err){const m=$("msg");m.className=err?"err":"";m.textContent=t}
+function check(){
+  const has=pending.length||$("text").value.trim();
+  $("send").disabled=busy||!(me&&has);
+  if(busy)return;
+  if(!SAVE_URL){msg("This form isn't connected yet.",true);$("send").disabled=true;return}
+  msg(!me?"Pick your name to start.":!has?"Add at least one screenshot or some text.":"Ready to send.");
+}
+
+async function toJpeg(f){
+  const bmp=await createImageBitmap(f);
+  const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",.85);
+}
+function readUrl(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)})}
+
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if($("send").disabled)return;
+  busy=true;$("send").disabled=true;
+  try{
+    const images=[];
+    for(let i=0;i<pending.length;i++){
+      msg(`Preparing screenshot ${i+1} of ${pending.length}…`);
+      let data;
+      try{data=await toJpeg(pending[i].file)}catch(x){data=await readUrl(pending[i].file)}
+      images.push({data});
+    }
+    msg(images.length?"Sending… screenshots can take a few seconds.":"Sending…");
+    const text=$("text").value.trim(),notes=$("notes").value.trim();
+    const r=await fetch(SAVE_URL,{method:"POST",body:JSON.stringify({by:me,text,notes,images})});
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.error||"failed");
+    const parts=[];
+    if(j.images)parts.push(j.images+" screenshot"+(j.images>1?"s":""));
+    if(text)parts.push("profile text");
+    $("donetxt").textContent=`${parts.join(" and ")} from ${me}. Claude will add them to the tracker.`;
+    pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];drawThumbs();
+    $("text").value="";$("notes").value="";store.set("cl-text","");store.set("cl-notes","");
+    $("formbody").style.display="none";$("done").style.display="block";
+    loadStats();
+  }catch(err){
+    msg("Couldn't send. Check your connection and try again. Your text is still here.",true);
+  }finally{busy=false;check()}
+});
+$("again").addEventListener("click",()=>{$("done").style.display="none";$("formbody").style.display="block";check();$("text").focus()});
+
+function drawTally(n){
+  const total=Object.values(n).reduce((a,b)=>a+b,0),max=Math.max(1,...Object.values(n));
+  $("total").textContent=total?`${total} submission${total>1?"s":""} from the team.`:"Nothing yet. Be the first.";
+  const bars=$("bars");bars.textContent="";
+  TEAM.forEach(t=>{
+    const r=document.createElement("div");r.className="bar";
+    const a=document.createElement("span");a.textContent=t;
+    const w=document.createElement("span");const i=document.createElement("i");i.style.width=((n[t]||0)/max*100)+"%";w.append(i);
+    const b=document.createElement("b");b.textContent=n[t]||0;
+    r.append(a,w,b);bars.append(r);
+  });
+}
+async function loadStats(){
+  if(!SAVE_URL){$("total").textContent="Not connected yet.";return}
+  try{const r=await fetch(SAVE_URL);const j=await r.json();if(j.ok)drawTally(j.counts);else throw 0}
+  catch(e){$("total").textContent="Couldn't load the count right now. Sending still works."}
+}
+check();loadStats();
+}
+</script>
+</body>
+</html>
