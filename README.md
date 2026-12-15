@@ -10,4 +10,4 @@ The Apps Script in `apps-script/SaveLeads.gs` runs from the tracker sheet as a w
 
 The page is marked `noindex` so search engines don't list it.
 
-Live page: https://piquantideas.github.io/bni-sz-leads/
+Live page: https://piquantideas.github.io/Bni-sz-leads/
