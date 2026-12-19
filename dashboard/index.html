@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>China Leads 2026 · BNI Abundance Follow-up Dashboard</title>
+<link rel="icon" href="assets/bni-abundance-logo.png">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root{--font-anthropic-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;background:#fff}
+#dash-root{max-width:1400px;margin:0 auto}
+.dash-select{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;padding:8px 32px 8px 12px;border:1px solid #E7E4DD;border-radius:8px;background-color:#fff;color:#332F21;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23332F21'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.dash-skeleton{position:relative;color:transparent!important}
+.dash-skeleton>*{visibility:hidden}
+.dash-skeleton::after{content:"";position:absolute;inset:4px 0;border-radius:6px;background:linear-gradient(90deg,#F1F0EC 25%,#F8F7F4 50%,#F1F0EC 75%);background-size:200% 100%;animation:bniSk 1.2s infinite linear}
+@keyframes bniSk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion: reduce){.dash-skeleton::after{animation:none}}
+.bni-toolbar{display:flex;gap:14px;align-items:center;justify-content:flex-end;font-size:12px;color:#6B675C;margin-top:-10px}
+.bni-gate{position:fixed;inset:0;z-index:100;background:#fff;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"BNI Montserrat",system-ui,sans-serif;color:#332F21}
+.bni-gate[hidden]{display:none}
+.bni-gate form{width:min(420px,100%);text-align:center;border-top:6px solid #DA0025;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.12);padding:28px}
+.bni-gate img{height:34px;max-width:100%;margin-bottom:14px}
+.bni-gate h1{font-size:18px;font-weight:800;text-transform:uppercase;margin:0 0 6px}
+.bni-gate p{font-size:13px;color:#6B675C;margin:0 0 16px}
+.bni-gate input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #D9D5CC;border-radius:8px;margin-bottom:12px}
+.bni-gate button{width:100%;font:inherit;font-weight:700;font-size:14px;padding:10px;border:0;border-radius:8px;background:#DA0025;color:#fff;cursor:pointer}
+.bni-gate .err{color:#B00020;font-size:13px;min-height:18px;margin-top:10px}
+.bni-tform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:14px;padding-top:12px;border-top:1px dashed #D9D5CC}
+.bni-tform label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#6B675C}
+.bni-tform input,.bni-tform textarea,.bni-tform select{font:inherit;font-size:13px;text-transform:none;letter-spacing:0;font-weight:500;color:#332F21;padding:7px 9px;border:1px solid #D9D5CC;border-radius:6px;background:#fff}
+.bni-tform textarea{min-height:64px;resize:vertical}
+.bni-tform .wide{grid-column:1/-1}
+.bni-tform .row{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bni-tform .ok{color:#1E6B34;font-weight:700;font-size:13px}.bni-tform .bad{color:#B00020;font-weight:700;font-size:13px}
+</style>
+</head>
+<body>
+<div class="bni-gate" id="gate">
+  <form id="gate-form" autocomplete="off">
+    <img src="assets/bni-abundance-logo.png" alt="BNI Abundance">
+    <h1>China Leads 2026</h1>
+    <p>Follow-up dashboard for the BNI Abundance power team. Enter the team password to continue.</p>
+    <input type="password" id="gate-pw" placeholder="Team password" aria-label="Team password" required>
+    <button type="submit" id="gate-btn">Open dashboard</button>
+    <div class="err" id="gate-err" role="alert"></div>
+  </form>
+</div>
+<div id="dash-root">
+<style>
+@font-face{font-family:"BNI Montserrat";src:url(assets/montserrat-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"BNI Montserrat";src:url(assets/montserrat-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"BNI Montserrat";src:url(assets/montserrat-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"BNI Montserrat";src:url(assets/montserrat-800.woff2) format("woff2");font-weight:800;font-display:swap}
+#dash-root{--dash-gutter:0}
+.bni{--red:#DA0025;--ink:#332F21;--muted:#6B675C;--line:#E7E4DD;--soft:#F7F6F3;--tA:#DA0025;--tB:#6E6A5E;--tC:#D3D0C8;
+  background:#fff;color:var(--ink);color-scheme:light;
+  font-family:"BNI Montserrat",var(--font-anthropic-sans),"PingFang SC","Microsoft YaHei",sans-serif;font-weight:500;
+  padding:clamp(14px,3vw,32px);display:flex;flex-direction:column;gap:20px;min-height:100%}
+.bni *{box-sizing:border-box}
+.bni-hero{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding-bottom:14px;border-bottom:5px solid var(--red)}
+.bni-hero img{height:36px;width:auto;max-width:100%;display:block}
+.bni-hero-t{flex:1 1 260px;min-width:0}
+.bni-hero h1{margin:0;font-weight:800;font-size:clamp(18px,2.4vw,26px);letter-spacing:.01em;text-transform:uppercase;line-height:1.15;color:var(--ink)}
+.bni-hero p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.bni-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.bni-tab{font:inherit;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:10px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);cursor:pointer;margin-bottom:-1px}
+.bni-tab[aria-selected="true"]{color:var(--red);border-bottom-color:var(--red)}
+.bni-tab:hover{color:var(--ink)}
+.bni-panel{display:flex;flex-direction:column;gap:22px}
+.bni h2{font-weight:800;font-size:16px;text-transform:uppercase;letter-spacing:.03em;margin:0 0 6px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+.bni h2::before{content:"";width:4px;height:1.05em;background:var(--red);border-radius:2px;flex:none}
+.bni h3{font-weight:700;font-size:14px;margin:0 0 4px;color:var(--ink)}
+.bni p,.bni li{line-height:1.55}
+.bni-sub{margin:0 0 12px;color:var(--muted);font-size:12.5px}
+.bni-take{margin:0;font-size:17px;line-height:1.5}
+.bni-take b{font-weight:700;color:var(--red)}
+.bni-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.bni-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.bni-kpi{border-top:4px solid var(--red)}
+.bni-kpi .lab{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.bni-kpi .num{font-weight:800;font-size:34px;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums;min-height:39px;color:var(--ink)}
+.bni-kpi .hint{font-size:12px;color:var(--muted);margin-top:2px}
+.bni-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+.bni-steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}
+.bni-steps b{color:var(--ink)}
+.bni-tiers{width:100%;border-collapse:collapse;font-size:13.5px}
+.bni-tiers th{background:var(--ink);color:#fff;text-align:left;padding:8px 10px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+.bni-tiers td{padding:10px;border-top:1px solid var(--line);vertical-align:top}
+.bni-tier{display:inline-block;min-width:22px;text-align:center;font-weight:800;border-radius:4px;padding:1px 7px;font-size:12px}
+.bni-tier.A{background:var(--tA);color:#fff}.bni-tier.B{background:var(--tB);color:#fff}.bni-tier.C{background:var(--tC);color:var(--ink)}
+.bni-points{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:12px;font-size:13px}
+.bni-points ul{margin:4px 0 0;padding-left:18px}
+.bni-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bni .dash-select{min-width:150px;flex:1 1 150px;font-family:inherit;background-color:#fff;color:var(--ink);border-color:var(--line)}
+.bni-search{flex:2 1 220px;min-width:0;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.bni-btn{font:inherit;font-weight:700;font-size:13px;padding:8px 14px;border-radius:8px;border:1px solid var(--red);background:#fff;color:var(--red);cursor:pointer;text-decoration:none;display:inline-block}
+.bni-btn.solid{background:var(--red);color:#fff}
+.bni-btn:focus-visible,.bni-row:focus-visible,.bni-acard:focus-visible,.bni-tab:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.bni-count{font-size:12.5px;color:var(--muted);margin-top:10px}
+.bni-chart{position:relative;min-height:220px}
+.bni-chart svg{display:block;width:100%;overflow:visible}
+.bni-chart text{font-family:inherit;fill:#55514A;font-size:12px}
+.bni-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:6px}
+.bni-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.bni-tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:6px;padding:6px 9px;font-size:12px;white-space:nowrap;z-index:3;color:var(--ink)}
+.bni-acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;min-height:60px}
+.bni-acard{background:#fff;border:1px solid var(--line);border-left:5px solid var(--red);border-radius:10px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
+.bni-acard:hover{border-color:var(--red);box-shadow:0 2px 10px rgba(218,0,37,.08)}
+.bni-acard .nm{font-weight:700;font-size:15px}
+.bni-acard .co{color:var(--muted);font-size:12px}
+.bni-acard .ang{font-size:13px;line-height:1.45}
+.bni-chips{display:flex;flex-wrap:wrap;gap:6px}
+.bni-chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#FDE6EA;color:var(--red);white-space:nowrap}
+.bni-chip.g{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.bni-chip.warn{background:#FFF3D6;color:#7A5300}
+.bni-tablewrap{overflow-x:auto;max-height:640px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+.bni-table{border-collapse:collapse;width:100%;font-size:13px;min-width:960px}
+.bni-table th{position:sticky;top:0;background:var(--ink);color:#fff;text-align:left;font-weight:700;padding:9px 10px;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;z-index:1}
+.bni-table td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+.bni-table td.num{font-variant-numeric:tabular-nums;text-align:right}
+.bni-table td.act{white-space:nowrap}
+.bni-row{cursor:pointer}.bni-row:hover td{background:#FFF5F6}
+.bni-link{font:inherit;font-weight:700;font-size:12px;color:var(--red);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.bni-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;background:rgba(30,28,22,.45);overflow-y:auto}
+.bni-modal[hidden]{display:none}
+.bni-dialog{background:#fff;color:var(--ink);border-radius:12px;border-top:6px solid var(--red);width:min(860px,100%);padding:22px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.bni-close{position:absolute;top:10px;right:12px;font:inherit;font-size:22px;line-height:1;border:0;background:none;color:var(--muted);cursor:pointer;padding:6px}
+.bni-detail .who{font-weight:800;font-size:20px;padding-right:30px}
+.bni-detail .hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start}
+.bni-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:14px}
+.bni-f .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.bni-f .v{font-size:14px;line-height:1.5;margin-top:2px;overflow-wrap:anywhere}
+.bni-play{margin-top:14px;padding:14px;border-radius:10px;background:#FFF5F6;border:1px solid #F5B8C3}
+.bni-msg{white-space:pre-wrap;font-size:14px;line-height:1.65;background:#fff;border:1px dashed #D9D5CC;border-radius:8px;padding:12px;margin:8px 0}
+.bni-err{color:#B00020;font-size:12.5px}
+.bni-recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.bni-rec{border:1px solid var(--line);border-radius:10px;padding:16px;background:#fff;border-top:4px solid var(--ink)}
+.bni-rec.red{border-top-color:var(--red)}
+.bni-rec p{margin:6px 0 0;font-size:13.5px}
+.bni-rec ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+.bni-rec .tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--red)}
+.bni-mini{width:100%;border-collapse:collapse;font-size:13px}
+.bni-mini th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 8px;border-bottom:2px solid var(--ink)}
+.bni-mini td{padding:8px;border-top:1px solid var(--line);vertical-align:top}
+.bni-mini td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.bni-miniwrap{overflow-x:auto}
+.bni-foot{font-size:11.5px;color:var(--muted)}
+.bni-active{margin:8px 0 0;font-size:12.5px;color:var(--ink);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bni-active .f{background:#FDE6EA;color:var(--red);border-radius:999px;padding:2px 10px;font-weight:700}
+.bni-me{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bni-me .lbl{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
+.bni-mebtn{font:inherit;font-weight:700;font-size:13px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.bni-mebtn[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.bni-mebtn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.bni-st{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--soft);border:1px solid var(--line);color:var(--ink)}
+.bni-st.s-new{background:#fff;color:var(--muted)}
+.bni-st.s-wait{background:#FFF3D6;border-color:#F3D48A;color:#7A5300}
+.bni-st.s-hot{background:#FDE6EA;border-color:#F5B8C3;color:var(--red)}
+.bni-st.s-won{background:#DFF3E4;border-color:#A8D8B4;color:#1E6B34}
+.bni-st.s-off{background:#F1F0EC;color:var(--muted)}
+.bni-due{color:#B00020;font-weight:700}
+.bni-track{margin-top:14px;padding:14px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+.bni-need{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+.bni-need th{background:var(--ink);color:#fff;text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.bni-need td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top;line-height:1.45}
+.bni-need td:first-child{font-weight:700}
+.bni-cov{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.bni-cov.strong{background:#DFF3E4;color:#1E6B34}.bni-cov.partial{background:#FFF3D6;color:#7A5300}.bni-cov.gap{background:#FDE6EA;color:var(--red)}
+.bni-path{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;counter-reset:st}
+.bni-stage{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff;position:relative;border-top:4px solid var(--ink)}
+.bni-stage.hl{border-top-color:var(--red);background:#FFF8F9}
+.bni-stage .when{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--red)}
+.bni-stage h3{margin:4px 0 6px}
+.bni-stage ul{margin:0;padding-left:16px;font-size:13px}
+.bni-stage .out{margin-top:8px;font-size:12px;color:var(--muted)}
+.bni-road{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.bni-month{border-left:4px solid var(--red);background:#fff;border-radius:0 8px 8px 0;padding:10px 12px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.bni-month b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--red)}
+.bni-month span{font-size:13px;line-height:1.45;display:block;margin-top:3px}
+.bni-insight{background:var(--ink);color:#fff;border-radius:10px;padding:18px}
+.bni-insight h2{color:#fff}.bni-insight p{margin:6px 0 0;font-size:14px}
+.bni-insight b{color:#FFB3C0}
+@media print{.bni-panel[hidden]{display:flex!important}.bni-panel{break-before:page}.bni-tabs,.bni-filters,.bni-modal{display:none!important}.bni-tablewrap{max-height:none;overflow:visible}}
+</style>
+
+<div class="bni" id="bni-page">
+  <header class="bni-hero" id="hero">
+    <img src="assets/bni-abundance-logo.png" alt="BNI Abundance">
+    <div class="bni-hero-t">
+      <h1>China Leads 2026 · Follow-up Dashboard</h1>
+      <p>BNI Shenzhen international conference, 15–16 Dec 2026 · Celestine · Vance · Jim · Eisen · Ian</p>
+    </div>
+  </header>
+
+  <nav class="bni-tabs" role="tablist" aria-label="Dashboard sections">
+    <button class="bni-tab" role="tab" type="button" data-tab="overview" aria-selected="true">Overview</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="leads" aria-selected="false">Lead database</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="strategy" aria-selected="false">Engagement strategy</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="opportunity" aria-selected="false">Opportunity for BNI Abundance</button>
+  </nav>
+  <div class="bni-toolbar" id="toolbar"><span id="loaded-at">Loading…</span><button type="button" class="bni-link" id="btn-refresh">Refresh data</button><button type="button" class="bni-link" id="btn-signout">Sign out</button></div>
+
+  <section class="bni-panel" id="overview" role="tabpanel">
+    <p class="bni-take" id="takeaway" data-read lang="en">Of <b data-draw="kpi" data-source="kpis" data-field="total" data-row="0">—</b> leads collected in Shenzhen, <b data-draw="kpi" data-source="kpis" data-field="tierA" data-row="0">—</b> are Tier A. <b data-draw="topowner" data-source="by_owner_all" data-field="owner" data-row="0">—</b> holds the most Tier A follow-ups (<b data-draw="topownerA" data-source="by_owner_all" data-field="A" data-row="0">—</b>), and <b data-draw="kpi" data-source="kpis" data-field="gatekeepers" data-row="0">—</b> leads are gatekeepers who can open doors to business owners.</p>
+
+    <div class="bni-kpis" id="kpis">
+      <div class="bni-card bni-kpi" id="kpi-total" data-embeddable><div class="lab">Unique leads</div><div class="num dash-skeleton" data-draw="kpi" data-source="kpis" data-field="total" data-row="0">—</div><div class="hint">All five members, no duplicates</div></div>
+      <div class="bni-card bni-kpi" id="kpi-a" data-embeddable><div class="lab">Tier A</div><div class="num dash-skeleton" data-draw="kpi" data-source="kpis" data-field="tierA" data-row="0">—</div><div class="hint">Score 8+ – contact this week</div></div>
+      <div class="bni-card bni-kpi" id="kpi-gate" data-embeddable><div class="lab">Gatekeepers</div><div class="num dash-skeleton" data-draw="kpi" data-source="kpis" data-field="gatekeepers" data-row="0">—</div><div class="hint">Accountants, lawyers, immigration, connectors</div></div>
+      <div class="bni-card bni-kpi" id="kpi-multi" data-embeddable><div class="lab">Met by 2+ of us</div><div class="num dash-skeleton" data-draw="kpi" data-source="kpis" data-field="multi" data-row="0">—</div><div class="hint">Agree who leads before reaching out</div></div>
+      <div class="bni-card bni-kpi" id="kpi-contacted" data-embeddable><div class="lab">Contacted</div><div class="num dash-skeleton" data-draw="kpi" data-source="kpis" data-field="contacted" data-row="0">—</div><div class="hint">Status is anything but "Not contacted"</div></div>
+      <div class="bni-card bni-kpi" id="kpi-engaged" data-embeddable><div class="lab">Engaged</div><div class="num dash-skeleton" data-draw="kpi" data-source="kpis" data-field="engaged" data-row="0">—</div><div class="hint">Replied, meeting, proposal or won</div></div>
+    </div>
+
+    <div class="bni-two">
+      <div class="bni-card" id="howto">
+        <h2>How to use this dashboard</h2>
+        <ol class="bni-steps">
+          <li><b>Find your own list:</b> open <b>Lead database</b> and press your name under "My follow-ups". Tick "Open only" to hide closed leads.</li>
+          <li><b>Start with Tier A</b>, then work down by score. Click any row or card to open its follow-up pop-up.</li>
+          <li><b>In the pop-up</b> you'll see whether you met them, the opening angle, how the team can help, and a Chinese WeChat message to copy and edit.</li>
+          <li><b>"Needs intro"</b> means you didn't meet them – ask the teammate who did to introduce you on WeChat first. One owner, one message per lead.</li>
+          <li><b>Log every touch in the pop-up:</b> choose your name, then save the status, date, what they replied, the next step and the next date. It saves straight to the master sheet, and the dashboard updates for everyone.</li>
+          <li><b>Red dates</b> are overdue next actions. The <b>Engagement strategy</b> tab has the expansion path, the July 2027 plan and the partners we still need.</li>
+        </ol>
+      </div>
+      <div class="bni-card" id="tiers">
+        <h2>What the tiers mean</h2>
+        <div class="bni-miniwrap">
+        <table class="bni-tiers">
+          <thead><tr><th>Tier</th><th>Score</th><th>What it means</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><span class="bni-tier A">A</span></td><td>8 or more</td><td>Highest potential: already in Singapore, buys our services directly, ready to enter Singapore, or a gatekeeper with access to bosses who refers business.</td><td>Personal WeChat within 7 days; propose a call.</td></tr>
+            <tr><td><span class="bni-tier B">B</span></td><td>5 – 7</td><td>Good fit with international business or overseas plans, but not yet ready, or not the decision maker.</td><td>Warm message within 2–3 weeks; share useful content; invite to a session.</td></tr>
+            <tr><td><span class="bni-tier C">C</span></td><td>Below 5</td><td>Local-only businesses, suppliers with a seller mindset, or contacts with little information so far.</td><td>Stay connected on WeChat; refer within BNI; revisit when plans change.</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="bni-points">
+          <div><h3>Lead type</h3><ul><li>Gatekeeper / client + gatekeeper: 3</li><li>Direct client: 2</li><li>Peer / partner: 1</li><li>Supplier (seller mindset): 0</li></ul></div>
+          <div><h3>Singapore stage</h3><ul><li>Already in SG / ready to enter: 4</li><li>International business: 2</li><li>Sells to overseas buyers: 1</li><li>Local only: 0</li></ul></div>
+          <div><h3>Plus</h3><ul><li>Service fit with our 5 members: 0–3</li><li>Decision maker: +1</li></ul></div>
+        </div>
+        <p class="bni-foot" style="margin:10px 0 0">Points and thresholds are on the Scoring tab of the master sheet; change them there and the tiers update here.</p>
+      </div>
+    </div>
+
+    <div class="bni-two">
+      <div class="bni-card" id="chart-owner" data-embeddable>
+        <h2>Follow-ups by team member</h2>
+        <p class="bni-sub">All leads, by the member best placed to follow up. Click a bar to open that member's list.</p>
+        <div class="bni-legend"><span><i style="background:var(--tA)"></i>Tier A</span><span><i style="background:var(--tB)"></i>Tier B</span><span><i style="background:var(--tC)"></i>Tier C</span></div>
+        <div class="bni-chart dash-skeleton" data-draw="bars" data-calc="by_owner_all" data-key="owner" data-param="owner" data-source="by_owner_all" role="img" aria-label="Stacked bar chart of leads by follow-up member and tier"></div>
+      </div>
+      <div class="bni-card" id="chart-sector" data-embeddable>
+        <h2>Leads by sector</h2>
+        <p class="bni-sub">All leads, by sector. Click a bar to open that sector's list.</p>
+        <div class="bni-legend"><span><i style="background:var(--tA)"></i>Tier A</span><span><i style="background:var(--tB)"></i>Tier B</span><span><i style="background:var(--tC)"></i>Tier C</span></div>
+        <div class="bni-chart dash-skeleton" data-draw="bars" data-calc="by_sector_all" data-key="sector" data-param="sector" data-source="by_sector_all" role="img" aria-label="Stacked bar chart of leads by sector and tier"></div>
+      </div>
+    </div>
+
+    <div class="bni-two">
+      <div class="bni-card" id="chart-status" data-embeddable>
+        <h2>Follow-up progress</h2>
+        <p class="bni-sub">Every lead by its follow-up status, from the "Follow-up status" column of the master sheet. Click a bar to see those leads.</p>
+        <div class="bni-chart dash-skeleton" data-draw="statusbars" data-source="pipeline" role="img" aria-label="Bar chart of leads by follow-up status" style="min-height:160px"></div>
+      </div>
+      <div class="bni-card" id="team-progress" data-embeddable>
+        <h2>Progress by member</h2>
+        <p class="bni-sub">Contacted and engaged out of each member's list; overdue means the next action date has passed.</p>
+        <div class="bni-miniwrap">
+        <table class="bni-mini" data-source="by_owner_all" data-row-key="owner">
+          <thead><tr><th data-field="owner">Member</th><th data-field="total">Leads</th><th data-field="contacted">Contacted</th><th data-field="engaged">Engaged</th><th data-field="overdue">Overdue</th></tr></thead>
+          <tbody data-draw="progress"></tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="priority">
+      <h2>Tier A – start here</h2>
+      <p class="bni-sub">Every Tier A lead, highest score first. Click a card for the follow-up pop-up.</p>
+      <div class="bni-acards dash-skeleton" data-draw="acards" data-source="tier_a"></div>
+    </div>
+  </section>
+
+  <section class="bni-panel" id="leads" role="tabpanel" hidden>
+    <div class="bni-card" id="filters">
+      <div class="bni-me" id="my-followups" role="group" aria-label="My follow-ups">
+        <span class="lbl">My follow-ups:</span>
+        <button class="bni-mebtn" type="button" data-me="Celestine Koh" aria-pressed="false">Celestine</button>
+        <button class="bni-mebtn" type="button" data-me="Vance Lim" aria-pressed="false">Vance</button>
+        <button class="bni-mebtn" type="button" data-me="Jim Wong" aria-pressed="false">Jim</button>
+        <button class="bni-mebtn" type="button" data-me="Eisen" aria-pressed="false">Eisen</button>
+        <button class="bni-mebtn" type="button" data-me="Ian Tan" aria-pressed="false">Ian</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin-left:6px"><input type="checkbox" id="bni-open"> Open only</label>
+      </div>
+      <h2>Filter leads</h2>
+      <div class="bni-filters">
+        <input class="bni-search" id="bni-q" type="search" placeholder="Search name, company, industry, city, WeChat…" aria-label="Search leads">
+        <select class="dash-select" data-draw="sel" data-param="owner" data-col="Best follow-up" data-all="All follow-up members" aria-label="Best follow-up member" data-source="leads"></select>
+        <select class="dash-select" data-draw="sel" data-param="status" data-col="Follow-up status" data-all="Any status" aria-label="Follow-up status" data-source="leads"></select>
+        <select class="dash-select" data-draw="sel" data-param="tier" data-col="Priority tier" data-all="All tiers" aria-label="Priority tier" data-source="leads"></select>
+        <select class="dash-select" data-draw="sel" data-param="sector" data-col="Sector" data-all="All sectors" aria-label="Sector" data-source="leads"></select>
+        <select class="dash-select" data-draw="sel" data-param="industry" data-col="Industry" data-all="All industries" aria-label="Industry" data-source="leads"></select>
+        <select class="dash-select" data-draw="sel" data-param="uploader" data-col="Uploaded by" data-all="Met by anyone" aria-label="Met by" data-source="leads"></select>
+        <select class="dash-select" data-draw="sel" data-param="country" data-col="Country / region" data-all="All countries" aria-label="Country or region" data-source="leads"></select>
+        <select class="dash-select" data-draw="sel" data-param="ask" data-col="" data-all="Any referral request" aria-label="Referral they ask for" data-source="ask_demand"></select>
+        <button class="bni-btn" id="bni-reset" type="button">Clear filters</button>
+      </div>
+      <div class="bni-count"><span data-draw="shown" data-source="shown">—</span> leads match. Click any row for the suggested follow-up and its tracking.</div>
+      <p class="bni-active" data-draw="activefilters"></p>
+    </div>
+
+    <div class="bni-tablewrap" data-fetchpriority="low" id="lead-list">
+      <table class="bni-table" data-source="filtered" data-row-key="Lead ID" id="lead-table">
+        <thead><tr>
+          <th data-field="Lead ID">ID</th><th data-field="Name (English)">Name</th><th data-field="Name (Chinese)">中文名</th><th data-field="Company">Company</th><th data-field="Industry">Industry</th><th data-field="Priority tier">Tier</th><th data-field="Score">Score</th><th data-field="Best follow-up">Follow-up by</th><th>Met?</th><th data-field="Follow-up status">Status</th><th data-field="Next action date">Next action</th><th>Action</th>
+        </tr></thead>
+        <tbody data-draw="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bni-panel" id="strategy" role="tabpanel" hidden>
+    <div class="bni-insight" id="insight">
+      <h2>The strategic picture</h2>
+      <p>Most leads are factory owners, traders and brand owners under pressure at home – price wars, slower demand and tariff risk on exports to the US. They are looking at <b>出海 (going overseas)</b>, but few have decided where to go or how. Their real question is not "who can register my company?" but <b>"where will my next customers come from, and can I trust the people helping me?"</b></p>
+      <p>Our five trades are strong at helping a company <b>set up and settle</b> in Singapore: strategy, incorporation, space, logistics and protection. We are thin at helping them <b>sell and scale</b>: customers, distributors, hiring, banking and legal. Our edge is to own the whole journey – Singapore as the regional base – and to fill the gaps with BNI Abundance members and partners.</p>
+    </div>
+
+    <div class="bni-card" id="owner-view" data-embeddable>
+      <h2>Through a Chinese business owner's eyes</h2>
+      <p class="bni-sub">What they are likely asking at each step, who on our team answers it today, and where we have a gap to fill.</p>
+      <div class="bni-miniwrap">
+      <table class="bni-need">
+        <thead><tr><th>Their question</th><th>What sits behind it</th><th>Our coverage</th><th>Gap to fill</th></tr></thead>
+        <tbody>
+          <tr><td>Why Singapore, and not Malaysia, Vietnam or Hong Kong?</td><td>They need a business case: market size, costs, incentives, and Singapore as a base for ASEAN.</td><td><span class="bni-cov strong">Strong</span> Celestine – market entry, EDB / EnterpriseSG intros; chapter: Szetho Wei Shen (market research)</td><td>Comparisons across ASEAN countries</td></tr>
+          <tr><td>Who will buy from me there?</td><td>Their top worry. Without customers, setting up is only a cost.</td><td><span class="bni-cov partial">Partial</span> Chapter buyers: Jun Xian Tan, Andrew Soh, Calvin Cai, Amith Anand</td><td>Distributors and trading houses, retail and F&B chains, e-commerce enablers for Shopee, Lazada and TikTok Shop, trade-show organisers</td></tr>
+          <tr><td>Can I trust these people?</td><td>They have been burned by agents before. Trust comes from introductions, meeting in person and track record.</td><td><span class="bni-cov strong">Strong</span> BNI itself – Givers Gain, chapter visits, referrals</td><td>Client stories and case studies in Chinese</td></tr>
+          <tr><td>How do I set up, and what will tax cost me?</td><td>Company structure, holding company versus branch, double-tax treaty, transfer pricing.</td><td><span class="bni-cov strong">Strong</span> Vance – incorporation, compliance, family office</td><td>International tax and transfer-pricing specialists</td></tr>
+          <tr><td>Can I open a bank account and move money?</td><td>Corporate accounts, RMB–SGD transfers, trade finance. A frequent blocker.</td><td><span class="bni-cov partial">Partial</span> Chapter: Chris Chan (banking), Adrian Ng (business loans)</td><td>China-desk bank relationship managers, payment and FX providers, trade finance</td></tr>
+          <tr><td>Can my people and my family come?</td><td>Employment Passes, ONE Pass, permanent residency routes, schools for their children.</td><td><span class="bni-cov partial">Partial</span> Vance – work passes; Jim – schooling; chapter: Esther Yap (moving), Jonathan Hee (homes)</td><td>Immigration and residency specialists</td></tr>
+          <tr><td>Where do I operate from?</td><td>An office, showroom, warehouse or factory, and fitting it out.</td><td><span class="bni-cov strong">Strong</span> Jim – commercial and industrial space; chapter: Alvin Tan, Tess Joson (interior design), Tommy Tan (builder), Alice Tan (aircon), Kelvin Wong (smart home)</td><td>Serviced offices</td></tr>
+          <tr><td>How do I hire locally?</td><td>Hiring local staff, payroll, employment law, Employer of Record.</td><td><span class="bni-cov gap">Gap</span></td><td>Recruiters, HR and payroll firms, Employer of Record providers</td></tr>
+          <tr><td>How do I get my goods in and out?</td><td>Freight, customs, import permits and licences (food, health and safety products), last-mile delivery.</td><td><span class="bni-cov strong">Strong</span> Eisen – last-mile, Jurong Island; chapter: Desna Tan (freight forwarding)</td><td>Licensing and permit consultants</td></tr>
+          <tr><td>How do I market to Singapore buyers?</td><td>English and local positioning, websites, social media, PR, trade fairs.</td><td><span class="bni-cov strong">Strong</span> Celestine – brand; chapter: Eli Blasi (advertising), Yee Pheng Chan (AI social media), Why Keen Tham (video), Jayden Chen (events)</td><td>Chinese–English translation and localisation, PR</td></tr>
+          <tr><td>How do I protect my contracts and brand?</td><td>Contracts, trademarks, disputes.</td><td><span class="bni-cov partial">Partial</span> Chapter: Selvi Selvaraju (family law), Bernard Fung (wills and trusts)</td><td>Corporate, commercial and IP lawyers</td></tr>
+          <tr><td>What government support can I get?</td><td>Grants and schemes, and introductions to EDB, EnterpriseSG, A*STAR and JTC.</td><td><span class="bni-cov partial">Partial</span> Celestine – agency introductions</td><td>Grant consultants, industry associations</td></tr>
+          <tr><td>How do I protect my wealth and family?</td><td>Insurance, wealth planning, family office, keeping assets safe.</td><td><span class="bni-cov strong">Strong</span> Ian – insurance and wealth; Vance – family office; chapter: Bernard Fung, Junhao Cai, Raynard Lim</td><td>Private bankers</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="bni-card" id="gaps" data-embeddable>
+      <h2>What we still lack – after counting the chapter</h2>
+      <p class="bni-sub">BNI Abundance already covers banking, freight, fit-out, marketing and family wealth (see the table above and the Opportunity tab). These trades are still missing. Invite them as visitors or new members, or sign them up as referral partners before July.</p>
+      <div class="bni-recs">
+        <div class="bni-rec red"><div class="tag">Priority 1 · Customers</div><h3>Market access</h3><ul><li>Distributors and trading houses</li><li>E-commerce enablers for Shopee, Lazada and TikTok Shop</li><li>Retail and F&B chain buyers</li></ul></div>
+        <div class="bni-rec red"><div class="tag">Priority 2 · Protection</div><h3>Corporate legal and tax</h3><ul><li>Corporate, commercial and IP lawyers</li><li>International tax and transfer-pricing advisers</li></ul></div>
+        <div class="bni-rec red"><div class="tag">Priority 3 · People</div><h3>Talent</h3><ul><li>Recruiters and headhunters</li><li>HR, payroll and Employer of Record</li><li>Immigration and residency specialists</li></ul></div>
+        <div class="bni-rec"><div class="tag">Priority 4 · Compliance</div><h3>Licences and grants</h3><ul><li>Licensing consultants (food, health and safety products)</li><li>Grant consultants</li></ul></div>
+        <div class="bni-rec"><div class="tag">Priority 5 · Voice</div><h3>Mandarin bridge</h3><ul><li>Chinese–English translation and localisation</li><li>A PR firm with Chinese-media reach</li></ul></div>
+        <div class="bni-rec"><div class="tag">Priority 6 · Space</div><h3>Flexible landing space</h3><ul><li>Serviced office and co-working operators</li><li>Short-term showroom and warehouse space</li></ul></div>
+      </div>
+    </div>
+
+    <div class="bni-card" id="segments" data-embeddable>
+      <h2>Where to focus – lead segments</h2>
+      <p class="bni-sub">All leads grouped by what they need from Singapore, with our value proposition for each. Counts come from the master sheet.</p>
+      <div class="bni-miniwrap">
+      <table class="bni-mini" data-source="segments" data-row-key="segment">
+        <thead><tr><th data-field="segment">Segment</th><th data-field="leads">Leads</th><th data-field="A">Tier A</th><th data-field="B">Tier B</th><th>Our value proposition</th><th>Lead with</th></tr></thead>
+        <tbody data-draw="segments"></tbody>
+      </table>
+      </div>
+      <p class="bni-foot" style="margin:10px 0 0">Gatekeepers come first. The other segments are grouped by sector, except that suppliers with a seller mindset in building and interiors get a segment of their own.</p>
+    </div>
+
+    <div>
+      <h2>The Singapore+ expansion path</h2>
+      <p class="bni-sub">One journey for every serious lead, with one account owner, from the first call through to regional growth. Each stage gives the lead something useful before we ask for business.</p>
+      <div class="bni-path">
+        <div class="bni-stage"><div class="when">1 · Jan–Feb 2027</div><h3>Diagnose</h3><ul><li>20-minute discovery call with each Tier A and B lead</li><li>Six questions: target markets, products, timing, budget, decision maker, biggest worry</li></ul><div class="out">Gives them: a one-page Singapore readiness snapshot</div></div>
+        <div class="bni-stage"><div class="when">2 · Mar–May 2027</div><h3>Validate</h3><ul><li>A short market brief for their category</li><li>2–3 virtual meetings with possible buyers or partners from BNI Abundance</li><li>Set-up cost estimate (Vance) and space shortlist (Jim)</li></ul><div class="out">Gives them: a go / no-go decision and an agenda for July</div></div>
+        <div class="bni-stage hl"><div class="when">3 · July 2027</div><h3>Visit</h3><ul><li>Delegation to the BNI Singapore national conference</li><li>A Landing Week of tailored visits (see below)</li></ul><div class="out">Gives them: decision-makers met in person, offers in hand</div></div>
+        <div class="bni-stage"><div class="when">4 · Aug–Dec 2027</div><h3>Establish</h3><ul><li>One project plan covering entity, bank, passes, office, logistics and insurance</li><li>A single account lead, with the other members delivering</li></ul><div class="out">Gives them: operating in Singapore within about 90 days</div></div>
+        <div class="bni-stage"><div class="when">5 · 2028+</div><h3>Scale to ASEAN</h3><ul><li>Singapore as the regional HQ, with operations in Malaysia, the Philippines, Vietnam and Indonesia through corridor partners</li><li>Quarterly growth reviews</li></ul><div class="out">Gives them: a regional business; gives us a long-term client</div></div>
+      </div>
+    </div>
+
+    <div class="bni-card" id="roadmap" data-embeddable>
+      <h2>The big roadmap – July 2027 national conference as the anchor</h2>
+      <p class="bni-sub">One goal for 2027: bring the best leads to Singapore in July and turn the visit into business for them, for us and for BNI Abundance.</p>
+      <div class="bni-path">
+        <div class="bni-stage"><div class="when">Now – Mar 2027</div><h3>Engage &amp; qualify</h3><ul><li>Discovery calls with Tier A and B leads</li><li>A monthly Mandarin "出海新加坡" session given by us and chapter members</li><li>Introduce each lead to 1–2 BNI Abundance members (Opportunity tab)</li></ul><div class="out">Goal: a shortlist of committed delegates</div></div>
+        <div class="bni-stage"><div class="when">Apr – Jun 2027</div><h3>Invite &amp; prepare</h3><ul><li>Personal invitation to the national conference and a Landing Week</li><li>Agree each delegate's goals; pre-book 1-to-1s with chapter members, agencies and site visits</li><li>Chinese-language delegation pack</li></ul><div class="out">Goal: a confirmed delegation with an agenda per person</div></div>
+        <div class="bni-stage hl"><div class="when">July 2027</div><h3>Host</h3><ul><li>National conference, plus a chapter meeting as visitors</li><li>Landing Week: EDB, EnterpriseSG, A*STAR and JTC; chambers and industry associations; office, showroom and industrial sites; Jurong Island</li><li>Daily debrief in a delegation WeChat group</li></ul><div class="out">Goal: decisions made in person</div></div>
+        <div class="bni-stage"><div class="when">Aug – Dec 2027</div><h3>Convert &amp; establish</h3><ul><li>Proposals within 2 weeks</li><li>A single project plan for set-up, with one account lead</li><li>Delegates refer the next group – and their home chapters</li></ul><div class="out">Goal: first clients landed; next year's pipeline seeded</div></div>
+      </div>
+
+      <h3 style="margin-top:18px">Who to entice to the conference</h3>
+      <div class="bni-recs" style="margin-top:8px">
+        <div class="bni-rec red"><div class="tag">Profile 1</div><h3>Gatekeepers who bring others</h3><p>Accountants, tax and corporate-service firms, immigration consultants, and chapter presidents and ambassadors. One visit from them can bring a group of business owners.</p></div>
+        <div class="bni-rec red"><div class="tag">Profile 2</div><h3>Exporters looking for "China+1"</h3><p>Manufacturers and traders already selling overseas who need a regional base outside China. Singapore HQ, banking and logistics are the draw.</p></div>
+        <div class="bni-rec"><div class="tag">Profile 3</div><h3>Brands ready to test a new market</h3><p>Consumer, F&B and wellness brands wanting a showcase market. Draw: retail and distribution meetings with chapter members.</p></div>
+        <div class="bni-rec"><div class="tag">Profile 4</div><h3>Corridor partners</h3><p>Hong Kong, Philippines, Malaysia and Vietnam forwarders and service firms who can co-host or bring their own clients.</p></div>
+      </div>
+      <h3 style="margin-top:18px">Top 20 to invite first</h3>
+      <p class="bni-sub">Tier A and B leads ranked by score, plus points for a leadership role in their own BNI chapter and for how many BNI Abundance members they connect with. Click a row for the follow-up pop-up.</p>
+      <div class="bni-miniwrap">
+      <table class="bni-mini" data-source="invite" data-row-key="Lead ID">
+        <thead><tr><th data-field="Lead ID">ID</th><th data-field="lead">Lead</th><th data-field="profile">Profile</th><th data-field="tier">Tier</th><th data-field="chapter_links">BNI Abundance links</th><th data-field="leader">BNI leader?</th><th data-field="owner">Follow-up by</th></tr></thead>
+        <tbody data-draw="invite"></tbody>
+      </table>
+      </div>
+    </div>
+
+
+    <div class="bni-card" id="chapter" data-embeddable>
+      <h2>Bring in other BNI Abundance members</h2>
+      <p class="bni-sub">What these leads asked to be referred to, from "Referrals they want" on their profiles. Each line is a chance to introduce a BNI Abundance member outside our five – and to show the lead that our chapter is a full Singapore network.</p>
+      <div class="bni-miniwrap">
+      <table class="bni-mini" data-source="ask_demand" data-row-key="ask">
+        <thead><tr><th data-field="ask">They ask for</th><th data-field="leads">Leads</th><th data-field="tierAB">Tier A/B</th><th data-field="chapter">BNI Abundance members to bring in</th><th data-field="examples">Top examples</th></tr></thead>
+        <tbody data-draw="asks"></tbody>
+      </table>
+      </div>
+      <p class="bni-foot" style="margin:10px 0 0">Matched by keywords in each profile's referral request, so one lead can appear on several lines. Pick a line under "Any referral request" on the Lead database tab to see the leads. From Eisen's chats: Rui Chen (KL architect) asked for Singapore designers and was given Alvin Tan's contact.</p>
+    </div>
+
+    <div class="bni-two">
+      <div class="bni-card" id="member-plays" data-embeddable>
+        <h2>Each member's role</h2>
+        <p class="bni-sub">Leads assigned to each of us, and the part each plays in the expansion path.</p>
+        <div class="bni-miniwrap">
+        <table class="bni-mini" data-source="by_owner_all" data-row-key="owner">
+          <thead><tr><th data-field="owner">Member</th><th data-field="A">Tier A</th><th data-field="B">Tier B</th><th data-field="intro">Need intro</th><th>Role in the path</th></tr></thead>
+          <tbody data-draw="owners"></tbody>
+        </table>
+        </div>
+      </div>
+      <div class="bni-card" id="corridors" data-embeddable>
+        <h2>Corridor partners outside mainland China</h2>
+        <p class="bni-sub">Hong Kong, Taiwan, Philippines, Malaysia and other contacts who could become two-way partners for Stage 5 – or who are already fellow BNI members in Singapore.</p>
+        <div class="bni-miniwrap">
+        <table class="bni-mini" data-source="by_country" data-row-key="country">
+          <thead><tr><th data-field="country">Country / region</th><th data-field="leads">Leads</th><th data-field="names">Who</th></tr></thead>
+          <tbody data-draw="countries"></tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Keep the relationship going</h2>
+      <div class="bni-recs">
+        <div class="bni-rec red" id="idea-partners"><div class="tag">Gatekeepers</div><h3>Referral partner programme</h3><p>For accountants, lawyers, immigration firms and forwarders: a referral fee, a co-branded "Singapore+ landing" package, or our services white-labelled under their brand.</p></div>
+        <div class="bni-rec" id="idea-twin"><div class="tag">Ongoing</div><h3>Chapter twinning</h3><p>Pair BNI Abundance with the Shenzhen and Guangdong chapters we met (Dingfeng, Yingfeng, Nanhai Yingyue and others): online visitor days, cross-chapter 1-to-1s and shared referral tracking.</p></div>
+        <div class="bni-rec" id="idea-kit"><div class="tag">Asset</div><h3>Singapore+ landing kit</h3><p>A bilingual guide and service menu covering all five of us plus partners – something gatekeepers can forward to their clients.</p></div>
+        <div class="bni-rec" id="idea-reactivate"><div class="tag">Every 90 days</div><h3>Re-score and reactivate</h3><p>Update each lead's stage after every contact. Each quarter, re-tier the list, send Tier C a light update, and promote anyone whose plans have changed.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bni-panel" id="opportunity" role="tabpanel" hidden>
+    <div class="bni-insight" id="opp-intro">
+      <h2>Opportunity for BNI Abundance</h2>
+      <p>The Shenzhen leads are not only prospects for our five. They are <b>clients, suppliers and partners for the whole chapter</b>. Below, each BNI Abundance member is matched to the leads who ask for their trade, or whose business fits what the member sells, buys or partners on. Every introduction we make is a Givers Gain moment – and makes the July delegation more valuable.</p>
+    </div>
+
+    <div class="bni-kpis" id="opp-kpis">
+      <div class="bni-card bni-kpi" id="opp-members" data-embeddable><div class="lab">Members with matches</div><div class="num dash-skeleton" data-draw="oppk" data-source="opp_kpis" data-row="0" data-field="members">—</div><div class="hint">Out of the 31 members outside our five</div></div>
+      <div class="bni-card bni-kpi" id="opp-links" data-embeddable><div class="lab">Possible connections</div><div class="num dash-skeleton" data-draw="oppk" data-source="opp_kpis" data-row="0" data-field="links">—</div><div class="hint">Member ↔ lead pairs</div></div>
+      <div class="bni-card bni-kpi" id="opp-ab" data-embeddable><div class="lab">With Tier A / B leads</div><div class="num dash-skeleton" data-draw="oppk" data-source="opp_kpis" data-row="0" data-field="linksAB">—</div><div class="hint">Make these introductions first</div></div>
+      <div class="bni-card bni-kpi" id="opp-asks" data-embeddable><div class="lab">Leads asking for a member's trade</div><div class="num dash-skeleton" data-draw="oppk" data-source="opp_kpis" data-row="0" data-field="askLeads">—</div><div class="hint">Direct referral requests</div></div>
+    </div>
+
+    <div>
+      <h2>Five opportunity plays for the chapter</h2>
+      <div class="bni-recs">
+        <div class="bni-rec red" id="play-channel"><div class="tag">Play 1 · Singapore channel</div><h3>Members as the first Singapore buyers</h3><p><b>Jun Xian Tan</b> (building materials), <b>Andrew Soh</b> (home furnishings), <b>Calvin Cai</b> (kitchen equipment), <b>Kelvin Wong</b> (smart home), <b>Amith Anand</b> (wine) and the fit-out trades (<b>Tommy Tan, Alvin Tan, Tess Joson</b>) can source from, stock or trial products from supplier leads. A Chinese factory's first Singapore order is the strongest reason to come in July – and the members get better supply.</p></div>
+        <div class="bni-rec red" id="play-landing"><div class="tag">Play 2 · Landing bundle</div><h3>A chapter "Singapore+ landing" package</h3><p>Our five plus <b>Chris Chan</b> (banking), <b>Adrian Ng</b> (business loans), <b>Pheng Soon Tan</b> (accounting), <b>Desna Tan</b> (freight forwarding), <b>Raynard Lim</b> (business insurance), <b>Esther Yap</b> (moving), <b>Jonathan Hee</b> (homes), <b>Christina Lim</b> (cleaning), <b>Yong Yi Lim</b> (security) and <b>Alice Tan</b> (aircon). Together that covers most of a company's set-up needs, with one coordinator.</p></div>
+        <div class="bni-rec" id="play-gtm"><div class="tag">Play 3 · Go-to-market pod</div><h3>Market validation and launch</h3><p><b>Szetho Wei Shen</b> (market research), <b>Eli Blasi</b> (advertising), <b>Yee Pheng Chan</b> (AI social media), <b>Why Keen Tham</b> (video), <b>Jayden Chen</b> (events) and <b>Chin Tuan Chuang</b> (applied AI). Each could own a piece of the Validate stage and the July launch events.</p></div>
+        <div class="bni-rec" id="play-family"><div class="tag">Play 4 · Family &amp; wealth</div><h3>Founders who move their families</h3><p><b>Bernard Fung</b> (wills and trusts), <b>Junhao Cai</b> (wealth), <b>Selvi Selvaraju</b> (family law) and <b>Jonathan Hee</b> (residential), alongside Ian, Vance and Jim, for owners bringing their family and assets to Singapore.</p></div>
+        <div class="bni-rec" id="play-wellness"><div class="tag">Play 5 · Consumer products</div><h3>Product partnerships</h3><p><b>Erica Szeto</b> (wellness), <b>Arun Nageswara Rao</b> (cleaning products) and <b>Daryl Tan</b> (automotive) with the matching manufacturers – sampling, private label or distribution.</p></div>
+      </div>
+    </div>
+
+    <div class="bni-card" id="opp-members-table" data-embeddable>
+      <h2>Members ranked by opportunity</h2>
+      <p class="bni-sub">"Asks for" = leads whose referral request names the member's trade. "Business fit" = leads whose business matches what the member sells, buys or partners on. Click a member to list their connections below.</p>
+      <div class="bni-miniwrap">
+      <table class="bni-mini" data-source="member_summary" data-row-key="member">
+        <thead><tr><th data-field="member">Member</th><th data-field="trade">Trade</th><th data-field="asks">Asks for</th><th data-field="fit">Business fit</th><th data-field="AB">Tier A/B</th><th data-field="top">Best leads to introduce</th></tr></thead>
+        <tbody data-draw="msummary"></tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="bni-card" id="opp-connections" data-embeddable>
+      <h2>Who to connect with whom</h2>
+      <div class="bni-filters" style="margin-bottom:10px">
+        <select class="dash-select" data-draw="msel" data-param="member" aria-label="BNI Abundance member" data-source="members"></select>
+        <select class="dash-select" data-draw="mtsel" data-param="mtype" aria-label="Connection type" data-source="member_matches"></select>
+        <select class="dash-select" data-draw="sel" data-param="mtier" data-col="Priority tier" data-all="All tiers" aria-label="Lead tier" data-source="leads"></select>
+      </div>
+      <div class="bni-count" style="margin:0 0 10px"><span data-draw="mshown" data-source="opp_filtered">—</span> connections match. Click a row to open the lead.</div>
+      <div class="bni-tablewrap" data-fetchpriority="low">
+        <table class="bni-table" data-source="opp_filtered" data-row-key="key" style="min-width:900px">
+          <thead><tr><th data-field="member">BNI Abundance member</th><th data-field="trade">Trade</th><th data-field="lead">Lead</th><th data-field="tier">Tier</th><th data-field="type">Connection</th><th data-field="why">Why</th><th data-field="idea">Opportunity</th><th data-field="owner">Introduce via</th></tr></thead>
+          <tbody data-draw="mconn"></tbody>
+        </table>
+      </div>
+      <p class="bni-foot" style="margin:10px 0 0">Matched by keywords in the lead's profile, so check each match before introducing. "Introduce via" is the lead's follow-up owner, who should make the WeChat introduction to the member.</p>
+    </div>
+
+    <div class="bni-card" id="opp-howto">
+      <h2>How to run it in the chapter</h2>
+      <ol class="bni-steps">
+        <li><b>Share the top 3 matches</b> with each member at the next chapter meeting – their Shenzhen leads, ready to introduce.</li>
+        <li><b>The follow-up owner introduces</b> the member on WeChat (3-way chat), using the lead's own referral request as the reason.</li>
+        <li><b>Log it</b> in the master sheet: set "Next step" to "Intro to [member]", and record the outcome.</li>
+        <li><b>Invite those members</b> to host or join the delegation's Landing Week in July, so they meet their matches in person.</li>
+        <li><b>Celebrate closed business</b> as Givers Gain referrals in the chapter – it keeps members engaged with the China corridor.</li>
+      </ol>
+    </div>
+  </section>
+
+
+  <div class="bni-modal" id="lead-modal" hidden role="dialog" aria-modal="true" aria-label="Suggested follow-up">
+    <div class="bni-dialog bni-detail">
+      <button class="bni-close" id="lead-close" type="button" aria-label="Close">×</button>
+      <div data-draw="detail" data-source="leads"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+// Small runtime that gives the page the same data, filter and drawing helpers it has inside Claude.
+(function () {
+  const DEFAULTS = {q: '', owner: '', open: false, status: '', tier: '', sector: '', industry: '', uploader: '', country: '', ask: '', lead: '', member: '', mtype: '', mtier: ''};
+  const S = {params: Object.assign({}, DEFAULTS), rows: {}, status: {}, cols: {}, loaders: {}, calcs: {}, cache: {}, draws: {}, onData: []};
+  function calcData(id) {
+    if (id in S.cache) return S.cache[id];
+    const c = S.calcs[id];
+    const ins = c.inputs.map((i) => window.dash.data(i));
+    const bad = ins.find((x) => x.status !== 'ok');
+    let r;
+    if (bad) r = {status: bad.status, data: null};
+    else { try { r = {status: 'ok', data: c.fn.apply(null, ins.map((x) => x.data))}; } catch (e) { console.error(id, e); r = {status: 'error', data: null, message: String(e)}; } }
+    S.cache[id] = r; return r;
+  }
+  let pending = false;
+  function render() {
+    S.cache = {};
+    S.onData.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
+    Object.keys(S.draws).forEach((name) => {
+      document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => {
+        if (el.closest('[hidden]')) return;
+        try { S.draws[name](el); } catch (e) { console.error(name, e); }
+      });
+    });
+  }
+  function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; render(); }); }
+  window.dash = {
+    colors: ['#DA0025', '#6E6A5E', '#D3D0C8'],
+    loader(id, o) { S.loaders[id] = o; },
+    calc(id, o) { S.calcs[id] = o; },
+    draw(name, f) { if (!f) { schedule(); return; } S.draws[name] = typeof f === 'function' ? f : (f.update || f.mount); },
+    onData(f) { S.onData.push(f); try { f(); } catch (e) { console.error(e); } },
+    data(id) {
+      if (S.calcs[id]) return calcData(id);
+      const st = S.status[id] || 'loading';
+      const d = {status: st, data: S.rows[id] || [], columns: S.cols[id] || []};
+      return d;
+    },
+    params() { return S.params; },
+    setParams(o) { Object.keys(o).forEach((k) => { S.params[k] = (o[k] == null) ? (k in DEFAULTS ? DEFAULTS[k] : '') : o[k]; }); render(); },
+    resetParams() { S.params = Object.assign({}, DEFAULTS); render(); },
+    setLink(name) { try { history.replaceState(null, '', '#' + name); } catch (e) {} schedule(); },
+    refresh() {}
+  };
+  window.bniSetSource = (id, answer) => {
+    try {
+      const out = S.loaders[id] ? S.loaders[id].fn({answer: answer, items: [answer]}) : answer;
+      const rows = Array.isArray(out) ? out : (out.rows || out.data || []);
+      S.rows[id] = rows; S.cols[id] = out.columns || (rows[0] ? Object.keys(rows[0]) : []); S.status[id] = 'ok';
+    } catch (e) { console.error(id, e); S.status[id] = 'error'; }
+    render();
+  };
+  window.bniSetStatus = (id, st) => { S.status[id] = st; render(); };
+  window.bniPatchLead = (id, fields) => { const r = (S.rows.leads || []).find((x) => x['Lead ID'] === id); if (r) Object.assign(r, fields); render(); };
+  window.bniRender = render;
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+})();
+</script>
+<script>
+dash.loader('leads', {
+  description: 'Turns the Leads tab (header row + rows) into one row per lead; Score and Team members connected become numbers.',
+  fn: ({answer, items}) => {
+    const pick = (x) => {
+      if (typeof x === 'string') { try { x = JSON.parse(x); } catch (e) { return null; } }
+      if (!x) return null;
+      if (Array.isArray(x.values)) return x;
+      if (x.content && Array.isArray(x.content.values)) return x.content;
+      return null;
+    };
+    let v = pick(answer);
+    if (!v && Array.isArray(items)) for (const it of items) { v = pick(it); if (v) break; }
+    if (!v) throw new Error('Google Sheets did not return the Leads tab values.');
+    const head = v.values[0];
+    const rows = [];
+    v.values.slice(1).forEach((r, idx) => {
+      if (!r || !r[0]) return;
+      const o = {'Sheet row': idx + 2};
+      head.forEach((h, i) => { const c = r[i]; o[h] = (c === undefined || c === '') ? null : c; });
+      o['Score'] = o['Score'] == null ? null : Number(o['Score']);
+      o['Team members connected'] = o['Team members connected'] == null ? null : Number(o['Team members connected']);
+      rows.push(o);
+    });
+    return {columns: ['Sheet row', ...head], rows};
+  }
+});
+
+dash.loader('members', {
+  description: 'Reads the member list file: one row per member (member, company, trade).',
+  fn: ({answer}) => {
+    const a = typeof answer === 'string' ? JSON.parse(answer) : answer;
+    const rows = Array.isArray(a) ? a : (a && a.rows) || [];
+    if (!rows.length) throw new Error('The member list file has no rows.');
+    return {data: rows, columns: ['member', 'company', 'trade'], meta: (a && a.meta) || []};
+  }
+});
+
+dash.calc('kpis', {
+  inputs: ['leads'], title: 'Headline counts',
+  description: 'Counts of all leads, Tier A, gatekeepers, leads met by two or more members, leads contacted (status set to anything but Not contacted) and leads engaged (replied, meeting booked, proposal or won).',
+  fn: (leads) => [{
+    total: leads.length,
+    tierA: leads.filter((r) => r['Priority tier'] === 'A').length,
+    tierB: leads.filter((r) => r['Priority tier'] === 'B').length,
+    tierC: leads.filter((r) => r['Priority tier'] === 'C').length,
+    gatekeepers: leads.filter((r) => /gatekeeper/i.test(r['Lead type'] || '')).length,
+    multi: leads.filter((r) => (r['Team members connected'] || 0) >= 2).length,
+    contacted: leads.filter((r) => (r['Follow-up status'] || 'Not contacted') !== 'Not contacted').length,
+    engaged: leads.filter((r) => /^(Replied|Call|Proposal|Won)/.test(r['Follow-up status'] || '')).length
+  }]
+});
+
+dash.calc('tier_a', {
+  inputs: ['leads'], title: 'All Tier A leads',
+  description: 'Every Tier A lead, highest score first.',
+  fn: (leads) => leads.filter((r) => r['Priority tier'] === 'A').sort((a, b) => (b['Score'] ?? 0) - (a['Score'] ?? 0) || String(a['Lead ID']).localeCompare(String(b['Lead ID'])))
+});
+
+dash.calc('by_owner_all', {
+  inputs: ['leads'], title: 'Leads by best follow-up member',
+  description: 'All leads counted by the member best placed to follow up: Tier A, B and C; how many that member did not meet (need a teammate intro); how many are contacted, engaged (replied, meeting, proposal or won) and overdue (next action date before today and not closed). Most Tier A first.',
+  fn: (leads) => {
+    const m = new Map();
+    const today = new Date().toISOString().slice(0, 10);
+    for (const r of leads) {
+      const k = r['Best follow-up'] || 'Unassigned';
+      if (!m.has(k)) m.set(k, {owner: k, A: 0, B: 0, C: 0, total: 0, intro: 0, contacted: 0, engaged: 0, overdue: 0});
+      const o = m.get(k); const t = r['Priority tier'];
+      if (t === 'A' || t === 'B' || t === 'C') o[t]++;
+      o.total++;
+      if (!/^Yes/.test(r['Follow-up member met them?'] || '')) o.intro++;
+      const st = r['Follow-up status'] || 'Not contacted';
+      if (st !== 'Not contacted') o.contacted++;
+      if (/^(Replied|Call|Proposal|Won)/.test(st)) o.engaged++;
+      const nd = String(r['Next action date'] || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(nd) && nd < today && !/^(Won|Not now|No response)/.test(st)) o.overdue++;
+    }
+    return [...m.values()].sort((a, b) => b.A - a.A || b.total - a.total);
+  }
+});
+
+dash.calc('by_sector_all', {
+  inputs: ['leads'], title: 'Leads by sector',
+  description: 'All leads counted by sector, split into Tier A, B and C; most leads first.',
+  fn: (leads) => {
+    const m = new Map();
+    for (const r of leads) {
+      const k = r['Sector'] || 'Unknown';
+      if (!m.has(k)) m.set(k, {sector: k, A: 0, B: 0, C: 0, total: 0});
+      const o = m.get(k); const t = r['Priority tier'];
+      if (t === 'A' || t === 'B' || t === 'C') o[t]++;
+      o.total++;
+    }
+    return [...m.values()].sort((a, b) => b.total - a.total || b.A - a.A);
+  }
+});
+
+dash.calc('by_country', {
+  inputs: ['leads'], title: 'Leads outside mainland China',
+  description: 'Leads whose country or region is not Mainland China, grouped by country, with their names.',
+  fn: (leads) => {
+    const m = new Map();
+    for (const r of leads) {
+      const c = r['Country / region'] || 'Unknown';
+      if (c === 'Mainland China') continue;
+      if (!m.has(c)) m.set(c, {country: c, leads: 0, names: []});
+      const o = m.get(c); o.leads++; const n = r['Name (English)'] || r['Name (Chinese)']; if (n) o.names.push(n);
+    }
+    return [...m.values()].map((o) => ({country: o.country, leads: o.leads, names: o.names.join(', ')})).sort((a, b) => b.leads - a.leads);
+  }
+});
+
+dash.calc('ask_demand', {
+  inputs: ['leads'], title: 'What leads ask to be referred to',
+  description: 'Counts the leads whose "Referrals they want" text matches each referral category by keyword, and which BNI Abundance trades could serve them.',
+  fn: (leads) => {
+    const cats = [
+      ['Interior designers, architects & fit-out', /design|architect|装修|设计|fit-out|renovat|decorat|contractor|总包|工程/i, 'Interior designers, architects, contractors'],
+      ['Developers, property & landlords', /develop|property|real estate|landlord|地产|物业|房东|villa|industrial park|工业园/i, 'Property developers and agents (with Jim)'],
+      ['Importers, distributors & buyers', /import|export|distribut|wholesal|buyer|trader|trading|采购|进出口|经销|批发|retail|chain|supermarket|商超/i, 'Importers, distributors, retail and F&B chains'],
+      ['Business owners & factory bosses', /business owner|entrepreneur|boss|factory|老板|企业主|工厂|SME|company owner/i, 'Business coaches, bankers, accountants'],
+      ['Lawyers, accountants & corporate services', /lawyer|legal|律师|account|tax|财税|corporate|secretar|audit/i, 'Lawyers, accountants, corp sec (with Vance)'],
+      ['Banks, finance & investors', /bank|financ|invest|loan|fund|wealth|insur|银行|投资|贷款|理财|保险/i, 'Bankers, investment advisers (with Ian)'],
+      ['Hotels, F&B & hospitality', /hotel|restaurant|F&B|food|餐饮|酒店|cafe|catering/i, 'F&B owners, hospitality suppliers'],
+      ['Schools, education & parents', /school|education|parent|student|kids|children|教育|学校|家长|留学/i, 'Education providers and tutors (with Jim)'],
+      ['Healthcare, wellness & beauty', /hospital|clinic|health|medical|wellness|beauty|医院|诊所|健康|美容/i, 'Clinics, wellness and beauty owners'],
+      ['Marketing, events & media', /marketing|brand|event|media|KOL|influencer|livestream|营销|品牌|活动|直播/i, 'Marketing agencies, event planners'],
+      ['Logistics, freight & e-commerce', /logistic|freight|forward|shipping|warehous|e-commerce|cross-border|物流|货代|仓|跨境|电商/i, 'Freight forwarders, e-commerce enablers (with Eisen)'],
+      ['IT, AI & technology', /\bIT\b|software|tech|AI\b|digital|SaaS|系统|科技|数字/i, 'IT, AI and software providers']
+    ];
+    const rows = cats.map(([ask, re, chapter]) => {
+      const hit = leads.filter((r) => re.test(r['Referrals they want'] || ''));
+      const sorted = hit.slice().sort((a, b) => (b['Score'] ?? 0) - (a['Score'] ?? 0));
+      return {ask, leads: hit.length, tierAB: hit.filter((r) => r['Priority tier'] === 'A' || r['Priority tier'] === 'B').length, chapter,
+        examples: sorted.map((r) => r['Name (English)'] || r['Name (Chinese)']).filter(Boolean).slice(0, 3).join(', ')};
+    });
+    return rows.filter((r) => r.leads > 0).sort((a, b) => b.leads - a.leads);
+  }
+});
+
+dash.calc('pipeline', {
+  inputs: ['leads'], title: 'Leads by follow-up status',
+  description: 'All leads counted by the "Follow-up status" column; a blank status counts as Not contacted.',
+  fn: (leads) => {
+    const order = ['Not contacted', 'Messaged – awaiting reply', 'Replied – interested', 'Call / meeting booked', 'Proposal / intro in progress', 'Won – client or partner', 'Not now – revisit later', 'No response after 2 tries'];
+    const c = new Map(order.map((s) => [s, 0]));
+    for (const r of leads) { const s = r['Follow-up status'] || 'Not contacted'; c.set(s, (c.get(s) || 0) + 1); }
+    return [...c.entries()].map(([status, leads]) => ({status, leads}));
+  }
+});
+
+dash.calc('segments', {
+  inputs: ['leads'], title: 'Leads by strategic segment',
+  description: 'Gatekeepers (lead type contains gatekeeper) first; then building and interiors suppliers with a seller mindset; then the rest grouped by sector into manufacturers and exporters, consumer brands, building and property, services and tech, and others.',
+  fn: (leads) => {
+    const seg = (r) => {
+      if (/gatekeeper/i.test(r['Lead type'] || '')) return 'Gatekeepers & connectors';
+      const sec = r['Sector'] || '';
+      if (sec === 'Building, Property & Interiors' && /Supplier/.test(r['Lead type'] || '')) return 'Building & interiors suppliers';
+      if (sec === 'Manufacturing & Industrial Supply' || sec === 'Trade, Logistics & E-commerce') return 'Manufacturers, traders & exporters';
+      if (['Food & Beverage', 'Lifestyle, Travel & Gifts', 'Health, Beauty & Wellness', 'Education & Training'].includes(sec)) return 'Consumer brands & services';
+      if (sec === 'Building, Property & Interiors') return 'Property, design & construction firms';
+      if (['Professional Services', 'Marketing, Tech & Media', 'Finance, Insurance & Wealth'].includes(sec)) return 'Professional, finance & tech firms';
+      return 'Not yet known';
+    };
+    const order = ['Gatekeepers & connectors', 'Manufacturers, traders & exporters', 'Consumer brands & services', 'Professional, finance & tech firms', 'Property, design & construction firms', 'Building & interiors suppliers', 'Not yet known'];
+    const m = new Map(order.map((k) => [k, {segment: k, leads: 0, A: 0, B: 0}]));
+    for (const r of leads) { const o = m.get(seg(r)); o.leads++; if (r['Priority tier'] === 'A') o.A++; if (r['Priority tier'] === 'B') o.B++; }
+    return [...m.values()].filter((o) => o.leads > 0);
+  }
+});
+
+dash.calc('member_matches', {
+  inputs: ['leads', 'members'], title: 'BNI Abundance member ↔ lead connections',
+  description: 'For each BNI Abundance member, the leads whose "Referrals they want" asks for that member\'s trade (Lead asks for this trade), and the leads whose business fits what the member sells, buys or partners on (Business fit), matched by keyword. Sorted by tier and score.',
+  fn: (leads, members) => {
+    const R = {
+      'Adrian Ng': {need: /loan|贷款|融资|capital|资金|financing/i, fit: /loan|贷款|融资|financing/i, fitType: 'Peer – co-refer financing', idea: 'Business loans and working capital for their Singapore expansion'},
+      'Alice Tan': {need: /air.?con|HVAC|M&E|空调|机电/i, fit: /air.?con|HVAC|空调|ventilat|新风|heat pump/i, fitType: 'Supplier – aircon / HVAC products', idea: 'Aircon and electrical works for their Singapore office or factory'},
+      'Alvin Tan': {need: /interior design|designer|architect|装修公司|设计公司|设计师|fit-?out|renovat|装修/i, fit: /furniture|家具|tile|瓷砖|stone|石材|marble|大理石|door|门窗|curtain|窗帘|lighting|灯具|glass|玻璃|flooring|地板|sanitary|卫浴|slab|岩板|wallpaper|墙布|decorative panel/i, fitType: 'Supplier – materials and furnishings for commercial projects', idea: 'Commercial fit-out of their Singapore office or showroom'},
+      'Amith Anand': {need: /wine|红酒|葡萄酒/i, fit: /wine|红酒|葡萄酒|liquor|baijiu|白酒|whisk|beer|啤酒/i, fitType: 'Product partner – drinks import', idea: 'Import and distribute their drinks in Singapore'},
+      'Andrew Soh': {need: /home furnish|家居|furniture retail/i, fit: /furniture|家具|sofa|mattress|床垫|家居|curtain|窗帘|lighting|灯具|bedding|布艺|home decor/i, fitType: 'Supplier – home furnishings to retail', idea: 'Retail their furniture and home products in Singapore'},
+      'Arun Nageswara Rao': {need: /clean|清洁/i, fit: /clean|清洁|disinfect|消毒|detergent|洗涤/i, fitType: 'Supplier – cleaning products', idea: 'Distribute their cleaning products in Singapore'},
+      'Bernard Fung': {need: /trust|will|estate|succession|family office|传承|信托|家族办公室|遗嘱/i, fit: /trust|传承|family office|家族|wealth|财富|private bank/i, fitType: 'Peer – estate and succession', idea: 'Wills, trusts and succession for families moving assets to Singapore'},
+      'Calvin Cai': {need: /kitchen equip|厨房设备|stainless|不锈钢/i, fit: /stainless|不锈钢|kitchen equip|厨房设备|commercial kitchen/i, fitType: 'Supplier – kitchen equipment and stainless products', idea: 'Source or distribute their equipment in Singapore'},
+      'Chin Tuan Chuang': {need: /\bAI\b|automation|digital transformation|智能|数字化|SaaS/i, fit: /\bAI\b|智能体|software|SaaS|digital|数字/i, fitType: 'Tech partner – AI solutions', idea: 'Applied AI and automation for their Singapore operations'},
+      'Chris Chan': {need: /bank|银行|loan|融资|贷款|payment|支付|\bFX\b|收汇/i, fit: /bank|银行|payment|支付|收汇|FX|loan|贷款/i, fitType: 'Peer – banking and cross-border payments', idea: 'Corporate banking and payments for their Singapore entity'},
+      'Christina Lim': {need: /clean|清洁|facility|property manag|物业/i, fit: /clean|消毒|disinfect|pest|杀虫|物业/i, fitType: 'Partner – facilities and cleaning', idea: 'Office and facility cleaning once they land'},
+      'Daryl Tan': {need: /\bcars?\b|汽车|fleet|vehicle|automotive/i, fit: /\bauto\b|\bcars?\b|汽车|vehicle|automotive/i, fitType: 'Partner – automotive', idea: 'Vehicle servicing and automotive partnerships'},
+      'Desna Tan Yi Wan': {need: /logistic|freight|shipping|forward|物流|货代|warehous|仓储|customs|报关/i, fit: /logistic|freight|forward|物流|货代|shipping|warehous|仓|customs|报关/i, fitType: 'Corridor partner – freight forwarding', idea: 'Freight, customs and import into Singapore'},
+      'Edwin Koh': {need: /pet|宠物/i, fit: /pet|宠物/i, fitType: 'Partner – pet sector', idea: 'Pet-sector collaborations'},
+      'Eli Blasi': {need: /marketing|advertis|营销|广告|\bPR\b|推广/i, fit: /marketing|advertis|营销|品牌|media|广告|KOL|传播/i, fitType: 'Peer – advertising and brand', idea: 'Launch advertising and brand campaigns for Singapore'},
+      'Erica Szeto': {need: /supplement|nutrition|保健|营养|wellness product/i, fit: /supplement|nutrition|保健|营养|health|健康|beauty|skincare|护肤|美容|wellness|养生/i, fitType: 'Partner – health and wellness products', idea: 'Wellness product collaborations and distribution'},
+      'Esther Yap': {need: /relocat|moving|搬家|搬迁|immigra|移民|expat/i, fit: /moving|搬家|relocation|搬迁|移民|immigra/i, fitType: 'Peer – relocation', idea: 'Office and home moves to Singapore'},
+      'Jayden Chen': {need: /event|活动|exhibition|展会|conference|年会|party|庆典/i, fit: /event|活动策划|photo booth|拍照|stage|舞台|展|演出|会议/i, fitType: 'Partner – events and experiences', idea: 'Singapore launch events, delegations and the July conference'},
+      'Jonathan Hee': {need: /residential|住宅|real estate|property|地产|relocat|immigra|移民/i, fit: /real estate|地产|房产|property/i, fitType: 'Peer – residential property', idea: 'Homes for founders and families relocating'},
+      'Junhao Cai': {need: /wealth|insur|保险|理财|财富/i, fit: /wealth|财富|理财|insur|保险/i, fitType: 'Peer – wealth management', idea: 'Wealth planning for owners and families'},
+      'Jun Xian Tan': {need: /building material|建材/i, fit: /tile|瓷砖|stone|石材|marble|大理石|slab|岩板|building material|建材|door|门窗|window|glass|玻璃|sanitary|卫浴|floor|地板|panel|alumin|铝|waterproof|防水|paint|涂料|steel/i, fitType: 'Supplier – building materials', idea: 'Source or stock their building materials in Singapore'},
+      'Kelvin Wong': {need: /smart home|智能家居|automation|自动化/i, fit: /smart home|智能家居|home automation|LED|lighting|灯具|switch|sensor|安防/i, fitType: 'Supplier – smart home and electrical', idea: 'Source smart-home and lighting products for Singapore projects'},
+      'Pheng Soon Tan': {need: /account|tax|财税|bookkeep|记账|audit|会计|company (set.?up|registration)|注册/i, fit: /account|财税|tax|记账|audit|会计|corporate service/i, fitType: 'Peer – accounting', idea: 'Accounting and tax filing for their Singapore entity'},
+      'Raynard Lim': {need: /insurance|保险/i, fit: /insur|保险/i, fitType: 'Peer – general insurance', idea: 'Business insurance for their Singapore operations'},
+      'Selvi Selvaraju': {need: /lawyer|律师|legal|法律|family law|divorce/i, fit: /律师|lawyer|legal|law firm|法律/i, fitType: 'Peer – legal', idea: 'Family-law and personal legal matters for relocating families'},
+      'Szetho Wei Shen': {need: /market research|research|data|insight|调研|市场研究|数据/i, fit: /research|data|数据|insight|调研|survey/i, fitType: 'Peer – market research', idea: 'Singapore and SEA market research to validate their entry'},
+      'Tess Joson Inumerable': {need: /interior design|designer|装修公司|设计师|renovat|装修|全屋/i, fit: /furniture|家具|tile|瓷砖|door|门窗|curtain|窗帘|lighting|灯具|flooring|地板|sanitary|卫浴|wardrobe|衣柜|cabinet|全屋定制|mattress|床垫/i, fitType: 'Supplier – materials and furnishings for homes', idea: 'Home interiors for relocating families'},
+      'Tommy Tan': {need: /contractor|construction|builder|M&E|总包|施工|工程公司/i, fit: /tile|瓷砖|stone|石材|building material|建材|door|门窗|window|glass|玻璃|steel|钢|alumin|铝|waterproof|防水/i, fitType: 'Supplier – materials for construction projects', idea: 'Build and M&E works; source their materials for projects'},
+      'Why Keen Tham': {need: /video|视频|film|拍摄|photograph|摄影/i, fit: /video|视频|photo|摄影|直播|film|media|影像/i, fitType: 'Peer – video and content', idea: 'Brand and launch videos for the Singapore market'},
+      'Yee Pheng Chan': {need: /social media|社媒|KOL|小红书|TikTok|抖音|直播|livestream/i, fit: /social media|\bAI\b|TikTok|抖音|直播|KOL|digital|数字营销/i, fitType: 'Peer – AI social media marketing', idea: 'AI-driven social media marketing for Singapore'},
+      'Yong Yi Lim': {need: /security|安保|保安|guard/i, fit: /security|安防|camera|监控|CCTV|access control|门禁/i, fitType: 'Supplier – security systems', idea: 'Security services and systems for their Singapore premises'}
+    };
+    const tierRank = {A: 0, B: 1, C: 2};
+    const out = [];
+    for (const m of members) {
+      const rule = R[m.member];
+      if (!rule) continue;
+      for (const l of leads) {
+        const want = l['Referrals they want'] || '';
+        const biz = [l['Company'], l['Industry'], l['What they do']].filter(Boolean).join(' ');
+        let type = null, why = null;
+        const nm = want.match(rule.need);
+        const fm = biz.match(rule.fit);
+        if (nm) { type = 'Lead asks for this trade'; why = `Asks for "${nm[0]}"`; }
+        else if (fm) { type = rule.fitType; why = `Business mentions "${fm[0]}"`; }
+        if (!type) continue;
+        out.push({key: m.member + '|' + l['Lead ID'], member: m.member, company: m.company, trade: m.trade,
+          lead_id: l['Lead ID'], lead: l['Name (English)'] || l['Name (Chinese)'] || l['Lead ID'], lead_company: l['Company'] || '',
+          tier: l['Priority tier'] || '', score: l['Score'] ?? null, owner: l['Best follow-up'] || '', type, why, idea: rule.idea});
+      }
+    }
+    return out.sort((a, b) => (tierRank[a.tier] ?? 3) - (tierRank[b.tier] ?? 3) || (b.score ?? 0) - (a.score ?? 0) || a.member.localeCompare(b.member));
+  }
+});
+
+dash.calc('member_summary', {
+  inputs: ['member_matches', 'members'], title: 'Opportunity by BNI Abundance member',
+  description: 'For each member: how many leads ask for their trade, how many have a business fit, how many of those leads are Tier A or B, and the top three leads by tier and score. Most Tier A/B first.',
+  fn: (matches, members) => {
+    const m = new Map(members.map((x) => [x.member, {member: x.member, company: x.company, trade: x.trade, asks: 0, fit: 0, AB: 0, links: 0, top: []}]));
+    for (const r of matches) {
+      const o = m.get(r.member); if (!o) continue;
+      o.links++; if (r.type === 'Lead asks for this trade') o.asks++; else o.fit++;
+      if (r.tier === 'A' || r.tier === 'B') o.AB++;
+      if (o.top.length < 3) o.top.push(r.lead + (r.tier ? ` (${r.tier})` : ''));
+    }
+    return [...m.values()].filter((o) => o.links > 0).map((o) => ({...o, top: o.top.join(', ')})).sort((a, b) => b.AB - a.AB || b.links - a.links);
+  }
+});
+
+dash.calc('opp_kpis', {
+  inputs: ['member_matches'], title: 'Opportunity headline counts',
+  description: 'Members with at least one match, total member ↔ lead connections, connections with Tier A or B leads, and distinct leads whose referral request names a member\'s trade.',
+  fn: (matches) => [{
+    members: new Set(matches.map((r) => r.member)).size,
+    links: matches.length,
+    linksAB: matches.filter((r) => r.tier === 'A' || r.tier === 'B').length,
+    askLeads: new Set(matches.filter((r) => r.type === 'Lead asks for this trade').map((r) => r.lead_id)).size
+  }]
+});
+
+dash.calc('opp_filtered', {
+  inputs: ['member_matches'], title: 'Connections matching the filters',
+  description: 'Member ↔ lead connections filtered by the member, connection type and tier dropdowns on the Opportunity tab.',
+  fn: (matches) => {
+    const p = dash.params();
+    return matches.filter((r) => (!p.member || r.member === p.member) && (!p.mtype || (p.mtype === 'asks' ? r.type === 'Lead asks for this trade' : r.type !== 'Lead asks for this trade')) && (!p.mtier || r.tier === p.mtier));
+  }
+});
+
+dash.calc('invite', {
+  inputs: ['leads', 'member_matches'], title: 'Top 20 to invite to the July 2027 conference',
+  description: 'Tier A and B leads ranked by score, plus 2 points if their BNI chapter role shows a leadership post (president, vice president, director, ambassador, founding member, coordinator), plus 0.5 per BNI Abundance member they connect with (max 3). Profile is from lead type and sector.',
+  fn: (leads, matches) => {
+    const links = new Map();
+    for (const r of matches) links.set(r.lead_id, (links.get(r.lead_id) || 0) + 1);
+    const leaderRe = /president|vice|director|ambassador|founding|founder member|coordinator|chair|主席|大使|董事|创会|统筹|导师/i;
+    const profile = (r) => /gatekeeper/i.test(r['Lead type'] || '') ? 'Gatekeeper who brings others'
+      : (r['Country / region'] && r['Country / region'] !== 'Mainland China') ? 'Corridor partner'
+      : ['Manufacturing & Industrial Supply', 'Trade, Logistics & E-commerce'].includes(r['Sector']) ? 'Exporter – China+1'
+      : ['Food & Beverage', 'Lifestyle, Travel & Gifts', 'Health, Beauty & Wellness'].includes(r['Sector']) ? 'Brand testing a new market'
+      : 'Business owner';
+    return leads.filter((r) => r['Priority tier'] === 'A' || r['Priority tier'] === 'B').map((r) => {
+      const n = links.get(r['Lead ID']) || 0; const leader = leaderRe.test(r['BNI chapter & role'] || '');
+      return {'Lead ID': r['Lead ID'], lead: [r['Name (English)'], r['Name (Chinese)']].filter(Boolean).join(' '), company: r['Company'] || '', profile: profile(r), tier: r['Priority tier'],
+        chapter_links: n, leader: leader ? 'Yes' : '', owner: r['Best follow-up'] || '', rank: (r['Score'] || 0) + (leader ? 2 : 0) + Math.min(n * 0.5, 3)};
+    }).sort((a, b) => b.rank - a.rank).slice(0, 20);
+  }
+});
+
+dash.calc('filtered', {
+  inputs: ['leads'], title: 'Leads matching the filters',
+  description: 'Leads that match the search box, the My follow-ups buttons, "Open only" (hides Won, Not now and No response) and the dropdowns (the referral-request filter uses the same keywords as "What leads ask to be referred to"), sorted by score.',
+  fn: (leads) => {
+    const p = dash.params();
+    const q = (p.q || '').toLowerCase().trim();
+    const askRe = {
+      'Interior designers, architects & fit-out': /design|architect|装修|设计|fit-out|renovat|decorat|contractor|总包|工程/i,
+      'Developers, property & landlords': /develop|property|real estate|landlord|地产|物业|房东|villa|industrial park|工业园/i,
+      'Importers, distributors & buyers': /import|export|distribut|wholesal|buyer|trader|trading|采购|进出口|经销|批发|retail|chain|supermarket|商超/i,
+      'Business owners & factory bosses': /business owner|entrepreneur|boss|factory|老板|企业主|工厂|SME|company owner/i,
+      'Lawyers, accountants & corporate services': /lawyer|legal|律师|account|tax|财税|corporate|secretar|audit/i,
+      'Banks, finance & investors': /bank|financ|invest|loan|fund|wealth|insur|银行|投资|贷款|理财|保险/i,
+      'Hotels, F&B & hospitality': /hotel|restaurant|F&B|food|餐饮|酒店|cafe|catering/i,
+      'Schools, education & parents': /school|education|parent|student|kids|children|教育|学校|家长|留学/i,
+      'Healthcare, wellness & beauty': /hospital|clinic|health|medical|wellness|beauty|医院|诊所|健康|美容/i,
+      'Marketing, events & media': /marketing|brand|event|media|KOL|influencer|livestream|营销|品牌|活动|直播/i,
+      'Logistics, freight & e-commerce': /logistic|freight|forward|shipping|warehous|e-commerce|cross-border|物流|货代|仓|跨境|电商/i,
+      'IT, AI & technology': /\bIT\b|software|tech|AI\b|digital|SaaS|系统|科技|数字/i
+    };
+    const has = (r, col, val) => !val || (col === 'Uploaded by' ? (r[col] || '').split(',').map((s) => s.trim()).includes(val) : (r[col] || '') === val);
+    const st = (r) => r['Follow-up status'] || 'Not contacted';
+    return leads.filter((r) =>
+      (!p.status || st(r) === p.status) && (!p.open || !/^(Won|Not now|No response)/.test(st(r))) &&
+      has(r, 'Best follow-up', p.owner) && has(r, 'Priority tier', p.tier) && has(r, 'Sector', p.sector) &&
+      has(r, 'Industry', p.industry) && has(r, 'Uploaded by', p.uploader) && has(r, 'Country / region', p.country) &&
+      (!p.ask || (askRe[p.ask] && askRe[p.ask].test(r['Referrals they want'] || ''))) &&
+      (!q || ['Lead ID', 'Name (Chinese)', 'Name (English)', 'Company', 'Industry', 'What they do', 'City / area', 'WeChat', 'Phone', 'BNI chapter & role', 'Best follow-up', 'Their reply / notes', 'Next step']
+        .some((c) => (r[c] || '').toLowerCase().includes(q)))
+    ).sort((a, b) => (b['Score'] ?? -1) - (a['Score'] ?? -1) || String(a['Lead ID']).localeCompare(String(b['Lead ID'])));
+  }
+});
+
+dash.calc('shown', {
+  inputs: ['filtered'], title: 'Number of matching leads',
+  description: 'How many leads match the current filters.',
+  fn: (filtered) => filtered.length
+});
+
+window.bniFmt = d3.format(',');
+window.bniSafeUrl = (u) => (typeof u === 'string' && /^https?:\/\//.test(u)) ? u : null;
+</script>
+
+<script>
+(function () {
+  const tabs = ['overview', 'leads', 'strategy', 'opportunity'];
+  window.bniShowTab = (name) => {
+    if (!tabs.includes(name)) name = 'overview';
+    document.querySelectorAll('.bni-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    tabs.forEach((t) => document.querySelectorAll('#' + t).forEach((s) => { s.hidden = t !== name; }));
+    dash.setLink(name);
+  };
+  document.querySelectorAll('.bni-tab').forEach((b) => b.addEventListener('click', () => bniShowTab(b.dataset.tab)));
+  const h = (location.hash || '').slice(1);
+  if (tabs.includes(h)) bniShowTab(h);
+
+  window.bniOpenLead = (id) => {
+    document.querySelectorAll('#lead-modal').forEach((m) => { m.hidden = false; });
+    dash.setParams({lead: id});
+    document.querySelectorAll('#lead-close').forEach((b) => b.focus());
+  };
+  const close = () => {
+    document.querySelectorAll('#lead-modal').forEach((m) => { m.hidden = true; });
+    dash.setParams({lead: null});
+  };
+  document.querySelectorAll('#lead-close').forEach((b) => b.addEventListener('click', close));
+  document.querySelectorAll('#lead-modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) close(); }));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('#lead-modal').forEach((m) => { if (!m.hidden) close(); }); });
+
+  document.querySelectorAll('.bni-mebtn').forEach((b) => b.addEventListener('click', () => {
+    const p = dash.params(); const cur = p.owner || ''; const open = p.open || null;
+    dash.resetParams();
+    document.querySelectorAll('#bni-q').forEach((i) => { i.value = ''; });
+    dash.setParams({owner: cur === b.dataset.me ? null : b.dataset.me, open});
+  }));
+  document.querySelectorAll('#bni-open').forEach((c) => c.addEventListener('change', () => dash.setParams({open: c.checked || null})));
+  dash.onData(() => {
+    const p = dash.params();
+    document.querySelectorAll('.bni-mebtn').forEach((b) => b.setAttribute('aria-pressed', String((p.owner || '') === b.dataset.me)));
+    document.querySelectorAll('#bni-open').forEach((c) => { c.checked = !!p.open; });
+  });
+  let t;
+  document.querySelectorAll('#bni-q').forEach((inp) => {
+    inp.value = dash.params().q || '';
+    inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => dash.setParams({q: inp.value || null}), 250); });
+  });
+  document.querySelectorAll('#bni-reset').forEach((b) => b.addEventListener('click', () => {
+    dash.resetParams();
+    document.querySelectorAll('#bni-q').forEach((i) => { i.value = ''; });
+  }));
+})();
+
+window.bniStClass = (st) => /^Not contacted/.test(st) ? 's-new' : /^Messaged/.test(st) ? 's-wait' : /^(Replied|Call|Proposal)/.test(st) ? 's-hot' : /^Won/.test(st) ? 's-won' : 's-off';
+window.bniToday = () => new Date().toISOString().slice(0, 10);
+
+dash.draw('kpi', (el) => {
+  const k = dash.data('kpis');
+  el.classList.toggle('dash-skeleton', k.status === 'loading');
+  el.textContent = (k.status === 'ok' && k.data && k.data[0]) ? bniFmt(k.data[0][el.dataset.field]) : '—';
+});
+dash.draw('topowner', (el) => {
+  const d = dash.data('by_owner_all');
+  el.textContent = (d.status === 'ok' && d.data && d.data[0]) ? d.data[0].owner : '—';
+});
+dash.draw('topownerA', (el) => {
+  const d = dash.data('by_owner_all');
+  el.textContent = (d.status === 'ok' && d.data && d.data[0]) ? bniFmt(d.data[0].A) : '—';
+});
+dash.draw('shown', (el) => {
+  const d = dash.data('shown');
+  el.textContent = d.status === 'ok' ? bniFmt(d.data) : '—';
+});
+
+dash.draw('sel', (sel) => {
+  const param = sel.dataset.param, col = sel.dataset.col;
+  let opts = [];
+  if (param === 'ask') {
+    const d = dash.data('ask_demand');
+    if (d.status === 'ok' && d.data) opts = d.data.map((r) => [r.ask, `${r.ask} (${r.leads})`]);
+  } else {
+    const d = dash.data('leads');
+    const vals = new Set();
+    if (d.status === 'ok') for (const r of d.data) (col === 'Uploaded by' ? (r[col] || '').split(',') : [r[col] || '']).map((s) => s.trim()).filter(Boolean).forEach((v) => vals.add(v));
+    const statuses = ['Not contacted', 'Messaged – awaiting reply', 'Replied – interested', 'Call / meeting booked', 'Proposal / intro in progress', 'Won – client or partner', 'Not now – revisit later', 'No response after 2 tries'];
+    const order = (param === 'tier' || param === 'mtier') ? ['A', 'B', 'C'].filter((v) => vals.has(v)) : param === 'status' ? statuses : [...vals].sort((a, b) => a.localeCompare(b));
+    opts = order.map((v) => [v, (param === 'tier' || param === 'mtier') ? 'Tier ' + v : v]);
+  }
+  sel.replaceChildren(new Option(sel.dataset.all, ''), ...opts.map(([v, l]) => new Option(l, v)));
+  sel.value = dash.params()[param] || '';
+  sel.onchange = () => dash.setParams({[param]: sel.value || null});
+});
+
+dash.draw('bars', (el) => {
+  const d = dash.data(el.dataset.calc);
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  if (d.status !== 'ok' || !d.data) {
+    el.replaceChildren();
+    if (d.status === 'error') { const p = document.createElement('p'); p.className = 'bni-err'; p.textContent = "This chart couldn't load the Leads sheet."; el.append(p); }
+    else el.textContent = '—';
+    return;
+  }
+  const key = el.dataset.key, param = el.dataset.param;
+  const rows = d.data;
+  el.replaceChildren();
+  const W = Math.max(260, el.clientWidth), barH = 22, gap = 8, top = 4;
+  const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', el.getAttribute('aria-label'));
+  const probe = svg.append('g');
+  let maxL = 0;
+  rows.forEach((r) => { const t = probe.append('text').text(r[key]); maxL = Math.max(maxL, t.node().getComputedTextLength()); });
+  probe.remove();
+  const left = Math.min(maxL + 10, W * 0.45), right = 34;
+  const H = top + rows.length * (barH + gap);
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).range([0, W - left - right]);
+  const tip = d3.select(el).append('div').attr('class', 'bni-tip').style('display', 'none');
+  const g = svg.selectAll('g.row').data(rows).join('g').attr('class', 'row')
+    .attr('transform', (r, i) => `translate(0,${top + i * (barH + gap)})`).style('cursor', 'pointer');
+  g.append('text').attr('x', left - 8).attr('y', barH / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
+    .text((r) => r[key]).each(function () {
+      const avail = left - 10; let s = this.textContent;
+      while (this.getComputedTextLength() > avail && s.length > 4) { s = s.slice(0, -2); this.textContent = s + '…'; }
+    });
+  const segs = [['A', 'var(--tA)'], ['B', 'var(--tB)'], ['C', 'var(--tC)']];
+  g.each(function (r) {
+    let x0 = 0; const row = d3.select(this);
+    for (const [t, c] of segs) {
+      const w = x(r[t]);
+      if (w > 0) row.append('rect').attr('x', left + x(x0)).attr('y', 0).attr('width', Math.max(w - 1, 0)).attr('height', barH).attr('rx', 2).style('fill', c);
+      x0 += r[t];
+    }
+    row.append('text').attr('x', left + x(r.total) + 6).attr('y', barH / 2).attr('dy', '0.35em').style('font-weight', 700).style('fill', 'var(--ink)').text(r.total);
+  });
+  g.on('mousemove', (ev, r) => {
+    const [mx, my] = d3.pointer(ev, el);
+    tip.style('display', null).text(`${r[key]} — ${r.total} leads · A ${r.A} · B ${r.B} · C ${r.C}`);
+    const tw = tip.node().offsetWidth;
+    tip.style('left', Math.min(Math.max(mx - tw / 2, 0), el.clientWidth - tw) + 'px').style('top', (my - 38) + 'px');
+  }).on('mouseleave', () => tip.style('display', 'none'))
+    .on('click', (ev, r) => { dash.resetParams(); document.querySelectorAll('#bni-q').forEach((i) => { i.value = ''; }); dash.setParams({[param]: r[key]}); bniShowTab('leads'); });
+});
+
+const BNI_TEAM = {
+  'Celestine Koh': {zh: '高秀敏（Celestine）', co: 'Piquant Ideas', what: '协助中国企业落地新加坡：市场进入策略、品牌定位，以及对接新加坡经济发展局（EDB）和企业发展局（EnterpriseSG）'},
+  'Vance Lim': {zh: '林忠扬（Vance）', co: 'Account-Ink', what: '负责新加坡公司注册、合规、工作准证及家族办公室设立'},
+  'Jim Wong': {zh: '黄兴华（Jim）', co: 'PropNex', what: '专注新加坡商业及工业地产，也协助家庭安排孩子在新加坡读书'},
+  'Eisen': {zh: '李维忠（Eisen）', co: 'On The Fly', what: '专做新加坡最后一公里配送，包括裕廊岛等限制区物流'},
+  'Ian Tan': {zh: '陈春江（Ian）', co: 'Financial Alliance', what: '专注保险与财富规划，服务来新加坡发展的企业家和家庭'}
+};
+window.bniMessage = (r) => {
+  const t = BNI_TEAM[r['Best follow-up']] || BNI_TEAM['Celestine Koh'];
+  const name = r['Name (Chinese)'] || r['Name (English)'] || '';
+  const co = /[\u4e00-\u9fff]/.test(r['Company'] || '') ? `看到${r['Company']}的业务，` : '看到贵司的业务，';
+  const met = /^Yes/.test(r['Follow-up member met them?'] || '') ? '很高兴在深圳BNI大会上认识您！' : '我的BNI Abundance队友在深圳BNI大会上认识了您，特别推荐我们认识。';
+  return `${name}${/[A-Za-z)]$/.test(name) ? ' ' : ''}您好，我是新加坡BNI Abundance分会的${t.zh}，来自${t.co}。${met}\n\n${co}我想和您分享：我们BNI Abundance团队是中国企业出海新加坡的长期合作伙伴，我${t.what}。\n\n方便的话，下周约个15分钟视频，聊聊您在新加坡或东南亚的计划？也很乐意为您引荐我们在新加坡的资源。`;
+};
+
+dash.draw('acards', (el) => {
+  const d = dash.data('tier_a');
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  el.replaceChildren();
+  if (d.status !== 'ok' || !d.data) {
+    if (d.status === 'error') { const p = document.createElement('p'); p.className = 'bni-err'; p.textContent = "Couldn't load the Leads sheet."; el.append(p); }
+    return;
+  }
+  d.data.forEach((r, i) => {
+    const c = document.createElement('div');
+    c.className = 'bni-acard'; c.tabIndex = 0; c.setAttribute('role', 'button');
+    const mark = (e, field) => { e.setAttribute('data-source', 'tier_a'); e.setAttribute('data-row', String(i)); e.setAttribute('data-field', field); return e; };
+    const nm = mark(document.createElement('div'), 'Name (English)'); nm.className = 'nm';
+    nm.textContent = (r['Name (English)'] || '') + (r['Name (Chinese)'] ? '  ' + r['Name (Chinese)'] : '');
+    const co = document.createElement('div'); co.className = 'co'; co.textContent = [r['Company'], r['City / area']].filter(Boolean).join(' · ');
+    const chips = document.createElement('div'); chips.className = 'bni-chips';
+    const ch = (txt, cls, field) => { const s = document.createElement('span'); s.className = 'bni-chip ' + (cls || ''); s.textContent = txt; if (field) mark(s, field); chips.append(s); };
+    ch('Score ' + r['Score'], '', null);
+    ch('→ ' + (r['Best follow-up'] || '—'), 'g', null);
+    ch(r['Lead type'] || '', 'g', 'Lead type');
+    if (!/^Yes/.test(r['Follow-up member met them?'] || '')) ch('Needs intro', 'warn', null);
+    const ang = document.createElement('div'); ang.className = 'ang'; ang.textContent = r['Opening angle'] || '';
+    c.append(nm, co, chips, ang);
+    c.addEventListener('click', () => bniOpenLead(r['Lead ID']));
+    c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bniOpenLead(r['Lead ID']); } });
+    el.append(c);
+  });
+});
+
+dash.draw('detail', (el) => {
+  const d = dash.data('leads');
+  const id = dash.params().lead || '';
+  el.replaceChildren();
+  if (d.status === 'loading') { el.textContent = 'Loading…'; return; }
+  const r = (d.status === 'ok' && id) ? d.data.find((x) => x['Lead ID'] === id) : null;
+  if (!r) { el.textContent = '—'; return; }
+  const where = 'Lead ID=' + encodeURIComponent(r['Lead ID']);
+  const mk = (tag, cls, txt, field) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (field) { e.setAttribute('data-source', 'leads'); e.setAttribute('data-field', field); e.setAttribute('data-where', where); } return e; };
+  const hd = mk('div', 'hd');
+  const left = mk('div');
+  left.append(mk('div', 'who', [r['Name (English)'], r['Name (Chinese)']].filter(Boolean).join('  ·  ')));
+  left.append(mk('div', 'bni-sub', [r['Lead ID'], r['Company'], r['Role'], r['City / area'], r['Country / region']].filter(Boolean).join(' · ')));
+  const chips = mk('div', 'bni-chips');
+  chips.append(mk('span', 'bni-tier ' + (r['Priority tier'] || ''), 'Tier ' + (r['Priority tier'] || '—')), mk('span', 'bni-chip', 'Score ' + (r['Score'] ?? '—')), mk('span', 'bni-chip g', r['Lead type'] || 'Type unknown', 'Lead type'), mk('span', 'bni-chip g', r['SG / overseas stage'] || 'Stage unknown', 'SG / overseas stage'));
+  left.append(chips);
+  hd.append(left);
+  const img = bniSafeUrl((r['All source images'] || '').split('\n')[0]);
+  if (img) { const a = mk('a', 'bni-btn', 'View profile image'); a.href = img; a.target = '_blank'; a.rel = 'noopener'; hd.append(a); }
+  el.append(hd);
+
+  const play = mk('div', 'bni-play');
+  const ph = mk('div'); ph.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between';
+  const lead = mk('div'); lead.style.fontWeight = '800'; lead.style.fontSize = '15px';
+  lead.append(document.createTextNode('Suggested follow-up: '), mk('span', null, r['Best follow-up'] || '—', 'Best follow-up'));
+  const metYes = /^Yes/.test(r['Follow-up member met them?'] || '');
+  const metv = mk('span', 'bni-chip ' + (metYes ? '' : 'warn'), metYes ? 'Met them in Shenzhen' : (r['Follow-up member met them?'] || '—'));
+  ph.append(lead, metv);
+  play.append(ph);
+  const f = (k, field) => { const w = mk('div', 'bni-f'); w.append(mk('div', 'k', k), mk('div', 'v', r[field] || '—', field)); return w; };
+  const pg = mk('div', 'bni-grid'); pg.append(f('Opening angle', 'Opening angle'), f('How the team can help', 'How we can help'));
+  play.append(pg);
+  const ml = mk('div', 'bni-f'); ml.style.marginTop = '12px'; ml.append(mk('div', 'k', 'Ready-to-send WeChat message – edit before sending')); play.append(ml);
+  const msg = mk('div', 'bni-msg', bniMessage(r));
+  const btn = mk('button', 'bni-btn solid', 'Copy message'); btn.type = 'button';
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(msg.textContent); btn.textContent = 'Copied ✓'; }
+    catch (e) { const s = window.getSelection(); const rg = document.createRange(); rg.selectNodeContents(msg); s.removeAllRanges(); s.addRange(rg); btn.textContent = 'Selected – press Ctrl/Cmd+C'; }
+    setTimeout(() => { btn.textContent = 'Copy message'; }, 2500);
+  });
+  play.append(msg, btn);
+  el.append(play);
+
+  const tr = mk('div', 'bni-track');
+  const th = mk('div'); th.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between';
+  const stv = r['Follow-up status'] || 'Not contacted';
+  const ttl = mk('div'); ttl.style.fontWeight = '800'; ttl.append(document.createTextNode('Follow-up tracking  '), mk('span', 'bni-st ' + bniStClass(stv), stv, r['Follow-up status'] ? 'Follow-up status' : null));
+  const up = mk('a', 'bni-link', 'Open in Google Sheet');
+  up.href = 'https://docs.google.com/spreadsheets/d/1KNtyO491wW8hLF01PpOBP99RdsghUs3x8Y3NLaGA_Mg/edit#gid=1231025681&range=AG' + Number(r['Sheet row'] || 1);
+  up.target = '_blank'; up.rel = 'noopener';
+  th.append(ttl, up); tr.append(th);
+  const tg2 = mk('div', 'bni-grid');
+  tg2.append(f('Last contact', 'Last contact date'), f('Next action date', 'Next action date'), f('Their reply / notes', 'Their reply / notes'), f('Next step', 'Next step'));
+  tr.append(tg2);
+  el.append(tr);
+  if (window.bniTrackForm) bniTrackForm(tr, r);
+
+  const g = mk('div', 'bni-grid');
+  g.append(f('What they do', 'What they do'), f('Referrals they want', 'Referrals they want'), f('Industry', 'Industry'), f('BNI chapter & role', 'BNI chapter & role'),
+    f('WeChat', 'WeChat'), f('Phone', 'Phone'), f('Email', 'Email'), f('Met by (uploaded)', 'Uploaded by'), f('Team notes', 'Team notes'));
+  el.append(g);
+});
+
+dash.draw('rows', (tb) => {
+  const d = dash.data('filtered');
+  tb.replaceChildren();
+  const msgRow = (txt, cls) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 12; td.textContent = txt; if (cls) td.className = cls; tr.append(td); tb.append(tr); };
+  if (d.status !== 'ok' || !d.data) { msgRow(d.status === 'error' ? "Couldn't load the Leads sheet." : (d.status === 'loading' ? 'Loading leads…' : '—'), d.status === 'error' ? 'bni-err' : ''); return; }
+  if (!d.data.length) { msgRow('No leads match these filters.'); return; }
+  for (const r of d.data) {
+    const tr = document.createElement('tr'); tr.className = 'bni-row'; tr.tabIndex = 0;
+    const cell = (v, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = v == null ? '' : v; tr.append(td); return td; };
+    cell(r['Lead ID']); cell(r['Name (English)']); cell(r['Name (Chinese)']); cell(r['Company']); cell(r['Industry']);
+    const tt = cell(''); const tg = document.createElement('span'); tg.className = 'bni-tier ' + (r['Priority tier'] || ''); tg.textContent = r['Priority tier'] || ''; tt.append(tg);
+    cell(r['Score'], 'num'); cell(r['Best follow-up']);
+    cell(/^Yes/.test(r['Follow-up member met them?'] || '') ? 'Yes' : 'Needs intro');
+    const stv = r['Follow-up status'] || 'Not contacted';
+    const sc = cell(''); const sp = document.createElement('span'); sp.className = 'bni-st ' + bniStClass(stv); sp.textContent = stv; sc.append(sp);
+    const nd = String(r['Next action date'] || '').slice(0, 10);
+    const nc = cell(nd); if (nd && nd < bniToday() && !/^(Won|Not now|No response)/.test(stv)) nc.className = 'bni-due';
+    const act = cell('', 'act'); const b = document.createElement('button'); b.type = 'button'; b.className = 'bni-link'; b.textContent = 'Follow-up ›'; act.append(b);
+    tr.addEventListener('click', () => bniOpenLead(r['Lead ID']));
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') bniOpenLead(r['Lead ID']); });
+    tb.append(tr);
+  }
+});
+
+const BNI_FOCUS = {
+  'Celestine Koh': 'Account lead for the path: Diagnose and Validate, market briefs, EDB / EnterpriseSG / A*STAR visits, delegation host.',
+  'Vance Lim': 'Gatekeeper partner programme; set-up cost estimates; Establish stage – entity, compliance, passes.',
+  'Jim Wong': 'Space shortlists in Validate; site tours in Landing Week; office, showroom and industrial set-up; schools for families.',
+  'Eisen': 'Corridor and logistics partners; Jurong Island visit; goods-flow plan in Establish.',
+  'Ian Tan': 'Owner and family protection in Establish; wealth planning; private-banking introductions.'
+};
+function bniMiniRows(tb, source, cols, render) {
+  const d = dash.data(source);
+  tb.replaceChildren();
+  if (d.status !== 'ok' || !d.data) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = cols; td.textContent = d.status === 'error' ? "Couldn't load the Leads sheet." : '—'; tr.append(td); tb.append(tr); return; }
+  for (const r of d.data) {
+    const tr = document.createElement('tr');
+    const c = (v, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = v == null ? '' : v; tr.append(td); };
+    render(r, c); tb.append(tr);
+  }
+}
+dash.draw('owners', (tb) => bniMiniRows(tb, 'by_owner_all', 5, (r, c) => { c(r.owner); c(r.A, 'num'); c(r.B, 'num'); c(r.intro, 'num'); c(BNI_FOCUS[r.owner] || ''); }));
+dash.draw('progress', (tb) => bniMiniRows(tb, 'by_owner_all', 5, (r, c) => { c(r.owner); c(r.total, 'num'); c(r.contacted, 'num'); c(r.engaged, 'num'); c(r.overdue, 'num'); }));
+const BNI_SEG = {
+  'Gatekeepers & connectors': ['Partners, not clients: each one can bring many business owners. Offer a referral swap, a co-branded package or our services under their brand.', 'Vance / Celestine'],
+  'Manufacturers, traders & exporters': ['"China+1": Singapore as a regional HQ and trading hub, with a supply chain into ASEAN. Diversifies away from tariff risk.', 'Celestine, then Vance and Eisen'],
+  'Consumer brands & services': ['Singapore as a showcase and test market before ASEAN: retail, F&B and e-commerce channels through chapter members.', 'Celestine with chapter distributors'],
+  'Professional, finance & tech firms': ['Co-deliver or white-label: their China clients become our Singapore clients, and the reverse.', 'Vance / Ian'],
+  'Property, design & construction firms': ['Joint pipelines on Singapore projects; office or showroom set-up for their own growth.', 'Jim'],
+  'Building & interiors suppliers': ['Move them from chasing designers to a Singapore stockist, showroom or project office.', 'Jim, then Vance and Eisen'],
+  'Not yet known': ['Too little information so far – a WeChat check-in to find out what they do.', 'Whoever met them']
+};
+dash.draw('segments', (tb) => bniMiniRows(tb, 'segments', 6, (r, c) => { const v = BNI_SEG[r.segment] || ['', '']; c(r.segment); c(r.leads, 'num'); c(r.A, 'num'); c(r.B, 'num'); c(v[0]); c(v[1]); }));
+
+dash.draw('activefilters', (el) => {
+  const p = dash.params();
+  const labels = {q: 'Search', owner: 'Follow-up', status: 'Status', tier: 'Tier', sector: 'Sector', industry: 'Industry', uploader: 'Met by', country: 'Country', ask: 'Referral request', open: 'Open only'};
+  const on = Object.keys(labels).filter((k) => p[k]);
+  el.replaceChildren();
+  if (!on.length) return;
+  el.append(document.createTextNode('Filters on:'));
+  for (const k of on) { const f = document.createElement('span'); f.className = 'f'; f.textContent = k === 'open' ? labels[k] : `${labels[k]}: ${p[k]}`; el.append(f); }
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'bni-link'; b.textContent = 'Clear all';
+  b.addEventListener('click', () => { dash.resetParams(); document.querySelectorAll('#bni-q').forEach((i) => { i.value = ''; }); });
+  el.append(b);
+});
+
+dash.draw('oppk', (el) => {
+  const k = dash.data('opp_kpis');
+  el.classList.toggle('dash-skeleton', k.status === 'loading');
+  el.textContent = (k.status === 'ok' && k.data && k.data[0]) ? bniFmt(k.data[0][el.dataset.field]) : '—';
+});
+dash.draw('mshown', (el) => { const d = dash.data('opp_filtered'); el.textContent = d.status === 'ok' && d.data ? bniFmt(d.data.length) : '—'; });
+dash.draw('msel', (sel) => {
+  const d = dash.data('members');
+  const opts = d.status === 'ok' ? d.data.map((m) => new Option(`${m.member} – ${String(m.trade || '').split('>').pop().trim()}`, m.member)) : [];
+  sel.replaceChildren(new Option('All BNI Abundance members', ''), ...opts);
+  sel.value = dash.params().member || '';
+  sel.onchange = () => dash.setParams({member: sel.value || null});
+});
+dash.draw('mtsel', (sel) => {
+  sel.replaceChildren(new Option('All connection types', ''), new Option('Lead asks for this trade', 'asks'), new Option('Business fit (supplier / partner / peer)', 'fit'));
+  sel.value = dash.params().mtype || '';
+  sel.onchange = () => dash.setParams({mtype: sel.value || null});
+});
+dash.draw('msummary', (tb) => {
+  const d = dash.data('member_summary');
+  tb.replaceChildren();
+  if (d.status !== 'ok' || !d.data) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 6; td.textContent = d.status === 'error' ? "Couldn't load the data." : '—'; tr.append(td); tb.append(tr); return; }
+  for (const r of d.data) {
+    const tr = document.createElement('tr'); tr.style.cursor = 'pointer'; tr.tabIndex = 0;
+    const c = (v, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = v == null ? '' : v; tr.append(td); return td; };
+    const n = c(''); const b = document.createElement('b'); b.textContent = r.member; n.append(b, document.createElement('br'), document.createTextNode(r.company)); 
+    c(String(r.trade || '').split('>').pop().trim()); c(r.asks, 'num'); c(r.fit, 'num'); c(r.AB, 'num'); c(r.top);
+    const go = () => { dash.setParams({member: r.member, mtype: null, mtier: null}); document.querySelectorAll('#opp-connections').forEach((s) => s.scrollIntoView({behavior: 'smooth', block: 'start'})); };
+    tr.addEventListener('click', go); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    tb.append(tr);
+  }
+});
+dash.draw('mconn', (tb) => {
+  const d = dash.data('opp_filtered');
+  tb.replaceChildren();
+  const msg = (t) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8; td.textContent = t; tr.append(td); tb.append(tr); };
+  if (d.status !== 'ok' || !d.data) { msg(d.status === 'error' ? "Couldn't load the data." : (d.status === 'loading' ? 'Loading…' : '—')); return; }
+  if (!d.data.length) { msg('No connections match these filters.'); return; }
+  for (const r of d.data.slice(0, 300)) {
+    const tr = document.createElement('tr'); tr.className = 'bni-row'; tr.tabIndex = 0; tr.setAttribute('data-key', encodeURIComponent(r.key));
+    const c = (v, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = v == null ? '' : v; tr.append(td); return td; };
+    c(r.member); c(String(r.trade || '').split('>').pop().trim());
+    const l = c(''); const b = document.createElement('b'); b.textContent = r.lead; l.append(b, document.createElement('br'), document.createTextNode([r.lead_id, r.lead_company].filter(Boolean).join(' · ')));
+    const tt = c(''); const tg = document.createElement('span'); tg.className = 'bni-tier ' + r.tier; tg.textContent = r.tier; tt.append(tg);
+    c(r.type); c(r.why); c(r.idea); c(r.owner);
+    tr.addEventListener('click', () => bniOpenLead(r.lead_id));
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') bniOpenLead(r.lead_id); });
+    tb.append(tr);
+  }
+  if (d.data.length > 300) msg(`Showing the first 300 of ${d.data.length}. Pick a member or tier to narrow the list.`);
+});
+dash.draw('invite', (tb) => {
+  const d = dash.data('invite');
+  tb.replaceChildren();
+  if (d.status !== 'ok' || !d.data) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 7; td.textContent = d.status === 'error' ? "Couldn't load the data." : '—'; tr.append(td); tb.append(tr); return; }
+  for (const r of d.data) {
+    const tr = document.createElement('tr'); tr.className = 'bni-row'; tr.tabIndex = 0;
+    const c = (v, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = v == null ? '' : v; tr.append(td); return td; };
+    c(r['Lead ID']); const l = c(''); const b = document.createElement('b'); b.textContent = r.lead; l.append(b, document.createElement('br'), document.createTextNode(r.company));
+    c(r.profile); const tt = c(''); const tg = document.createElement('span'); tg.className = 'bni-tier ' + r.tier; tg.textContent = r.tier; tt.append(tg);
+    c(r.chapter_links, 'num'); c(r.leader); c(r.owner);
+    tr.addEventListener('click', () => bniOpenLead(r['Lead ID']));
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') bniOpenLead(r['Lead ID']); });
+    tb.append(tr);
+  }
+});
+
+dash.draw('statusbars', (el) => {
+  const d = dash.data('pipeline');
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  if (d.status !== 'ok' || !d.data) {
+    el.replaceChildren();
+    if (d.status === 'error') { const p = document.createElement('p'); p.className = 'bni-err'; p.textContent = "This chart couldn't load the Leads sheet."; el.append(p); } else el.textContent = '—';
+    return;
+  }
+  el.replaceChildren();
+  const rows = d.data;
+  const W = Math.max(260, el.clientWidth), barH = 18, gap = 7;
+  const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', el.getAttribute('aria-label'));
+  const probe = svg.append('g'); let maxL = 0;
+  rows.forEach((r) => { const t = probe.append('text').text(r.status); maxL = Math.max(maxL, t.node().getComputedTextLength()); });
+  probe.remove();
+  const left = Math.min(maxL + 10, W * 0.5), right = 34, H = rows.length * (barH + gap);
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.leads) || 1]).range([0, W - left - right]);
+  const col = (s) => /^Not contacted/.test(s) ? 'var(--tC)' : /^Messaged/.test(s) ? '#E9B949' : /^(Replied|Call|Proposal)/.test(s) ? 'var(--tA)' : /^Won/.test(s) ? '#2E8B4A' : 'var(--tB)';
+  const tip = d3.select(el).append('div').attr('class', 'bni-tip').style('display', 'none');
+  const g = svg.selectAll('g.row').data(rows).join('g').attr('class', 'row').attr('transform', (r, i) => `translate(0,${i * (barH + gap)})`).style('cursor', 'pointer');
+  g.append('text').attr('x', left - 8).attr('y', barH / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r.status);
+  g.append('rect').attr('x', left).attr('y', 0).attr('height', barH).attr('rx', 2).attr('width', (r) => Math.max(x(r.leads), r.leads ? 2 : 0)).style('fill', (r) => col(r.status));
+  g.append('text').attr('x', (r) => left + x(r.leads) + 6).attr('y', barH / 2).attr('dy', '0.35em').style('font-weight', 700).style('fill', 'var(--ink)').text((r) => r.leads);
+  g.on('mousemove', (ev, r) => { const [mx, my] = d3.pointer(ev, el); tip.style('display', null).text(`${r.status}: ${r.leads} leads`); const tw = tip.node().offsetWidth; tip.style('left', Math.min(Math.max(mx - tw / 2, 0), el.clientWidth - tw) + 'px').style('top', (my - 34) + 'px'); })
+   .on('mouseleave', () => tip.style('display', 'none'))
+   .on('click', (ev, r) => { dash.resetParams(); document.querySelectorAll('#bni-q').forEach((i) => { i.value = ''; }); dash.setParams({status: r.status}); bniShowTab('leads'); });
+});
+dash.draw('asks', (tb) => bniMiniRows(tb, 'ask_demand', 5, (r, c) => { c(r.ask); c(r.leads, 'num'); c(r.tierAB, 'num'); c(r.chapter); c(r.examples); }));
+dash.draw('countries', (tb) => bniMiniRows(tb, 'by_country', 3, (r, c) => { c(r.country); c(r.leads, 'num'); c(r.names); }));
+</script>
+<script>
+// Data loading, password screen and follow-up saving
+(function () {
+  const API = 'https://script.google.com/macros/s/AKfycbyuzIzHbvkMas93fneX49ro-0eFiTwBBLirjqgtKO5uLhOMwALddtDZcGpfAzdrhl1Jeg/exec';
+  const MEMBERS = {"rows": [{"member": "Adrian Ng", "company": "Finbridge Advisory Pte Ltd", "trade": "Finance & Insurance > Commercial Loans"}, {"member": "Alice Tan", "company": "Delta Airconditioning & Electrical Services", "trade": "Construction > Aircon Specialist"}, {"member": "Alvin Tan", "company": "Divine Space", "trade": "Construction > Interior Design - Commercial"}, {"member": "Amith Anand", "company": "Falabrat Pte Ltd", "trade": "Food & Beverage > Wine Merchant"}, {"member": "Andrew Soh", "company": "Accendo Luxe Pte Ltd", "trade": "Retail > Home Furnishings"}, {"member": "Arun Nageswara Rao", "company": "Vibrant Homes Marketing Pte Ltd", "trade": "Retail > Cleaning Products"}, {"member": "Bernard Fung", "company": "Chapter 3 Consultancy Pte Ltd", "trade": "Legal & Accounting > Wills/Trusts"}, {"member": "Calvin Cai", "company": "Starlight Stainless Steel Pte Ltd", "trade": "Retail > Kitchen equipment & stainless steel machinery"}, {"member": "Chin Tuan Chuang", "company": "Steamboat's Applied AI Studio", "trade": "Consulting > Business Consultant"}, {"member": "Chris Chan", "company": "Handshake Finance", "trade": "Finance & Insurance > Banking Services"}, {"member": "Christina Lim", "company": "Red Sea Global Pte Ltd", "trade": "Real Estate Services > Commercial Cleaning"}, {"member": "Daryl Tan", "company": "V10 Auto Service Pte Ltd", "trade": "Car & Motorcycle > Auto/Car Repair"}, {"member": "Desna Tan Yi Wan", "company": "IAS Global Logistics Pte Ltd", "trade": "Transport & Shipping > Freight Forwarder"}, {"member": "Edwin Koh", "company": "Transcendence Academy", "trade": "Personal Services > Animal Communicator"}, {"member": "Eli Blasi", "company": "Altiora Advisers", "trade": "Advertising & Marketing > Advertising Agency"}, {"member": "Erica Szeto", "company": "Nu Skin Singapore", "trade": "Health & Wellness > Nutritional Supplements"}, {"member": "Esther Yap", "company": "Haley Ryan Solutions Pte Ltd", "trade": "Transport & Shipping > Moving Company"}, {"member": "Jayden Chen", "company": "Carnival Empire Pte Ltd", "trade": "Event & Business Service > Events"}, {"member": "Jonathan Hee", "company": "PropNex Realty Pte Ltd", "trade": "Real Estate Services > Residential Real Estate Agent"}, {"member": "Junhao Cai", "company": "Prudential Financial Advisers Singapore", "trade": "Finance & Insurance > Wealth Management"}, {"member": "Jun Xian Tan", "company": "Exley International", "trade": "Retail > Building Materials"}, {"member": "Kelvin Wong", "company": "Caerus Electric Pte Ltd", "trade": "Construction > Home Automation"}, {"member": "Pheng Soon Tan", "company": "Biz Square Pte Ltd", "trade": "Legal & Accounting > Accounting Services"}, {"member": "Raynard Lim", "company": "Income Insurance Limited", "trade": "Finance & Insurance > General Insurance"}, {"member": "Selvi Selvaraju", "company": "Selvaraju Law Chambers", "trade": "Legal & Accounting > Family Law"}, {"member": "Szetho Wei Shen", "company": "Alylytiq", "trade": "Advertising & Marketing > Market Research"}, {"member": "Tess Joson Inumerable", "company": "Carpenters Pte Ltd", "trade": "Construction > Interior Design - Residential"}, {"member": "Tommy Tan", "company": "Mille Green M&E Pte Ltd", "trade": "Construction > Builder/General Contractor"}, {"member": "Why Keen Tham", "company": "Think Tank Thunk Private Limited", "trade": "Advertising & Marketing > Videographer/Film Producer"}, {"member": "Yee Pheng Chan", "company": "Quocia", "trade": "Advertising & Marketing > AI social media marketing app"}, {"member": "Yong Yi Lim", "company": "Ranger Investigation & Security Services Pte Ltd", "trade": "Security & Investigation > Security Services"}], "meta": [{"label": "Source", "value": "BNI Singapore – BNI Abundance chapter member list (bni-singapore.com), read 19 Dec 2026. Our five members (Celestine, Vance, Jim, Eisen, Ian) are left out."}]};
+  const TEAM = ['Celestine Koh', 'Vance Lim', 'Jim Wong', 'Eisen', 'Ian Tan'];
+  const STATUSES = ['Not contacted', 'Messaged – awaiting reply', 'Replied – interested', 'Call / meeting booked', 'Proposal / intro in progress', 'Won – client or partner', 'Not now – revisit later', 'No response after 2 tries'];
+  const KEY = 'bniDashKey', WHO = 'bniDashWho';
+  const store = {get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} }};
+  const post = (body) => fetch(API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(body)}).then((r) => r.json());
+  const gate = document.getElementById('gate'), err = document.getElementById('gate-err'), btn = document.getElementById('gate-btn'), pw = document.getElementById('gate-pw');
+  const loadedAt = document.getElementById('loaded-at');
+
+  bniSetSource('members', MEMBERS);
+
+  async function load(key, fromGate) {
+    if (fromGate) { btn.disabled = true; btn.textContent = 'Checking…'; err.textContent = ''; }
+    try {
+      const res = await post({action: 'dashboard', key: key});
+      if (!res.ok) throw new Error(res.error || 'Could not load');
+      store.set(KEY, key);
+      gate.hidden = true;
+      bniSetSource('leads', {values: res.values});
+      loadedAt.textContent = 'Data from the master sheet, loaded ' + new Date().toLocaleString();
+      const h = (location.hash || '').slice(1); if (h && window.bniShowTab) bniShowTab(h);
+    } catch (e) {
+      store.del(KEY);
+      gate.hidden = false;
+      err.textContent = /Wrong password/.test(String(e)) ? 'That password is not right.' : 'Could not load the data. Check your connection and try again.';
+    } finally { btn.disabled = false; btn.textContent = 'Open dashboard'; }
+  }
+  document.getElementById('gate-form').addEventListener('submit', (e) => { e.preventDefault(); load(pw.value.trim(), true); });
+  document.getElementById('btn-refresh').addEventListener('click', () => { const k = store.get(KEY); if (k) { loadedAt.textContent = 'Refreshing…'; load(k, false); } });
+  document.getElementById('btn-signout').addEventListener('click', () => { store.del(KEY); location.reload(); });
+  const saved = store.get(KEY);
+  if (saved) load(saved, false); else { gate.hidden = false; pw.focus(); }
+
+  // Follow-up form inside each lead's pop-up
+  window.bniTrackForm = (box, r) => {
+    const f = document.createElement('form'); f.className = 'bni-tform';
+    const field = (label, el, wide) => { const l = document.createElement('label'); if (wide) l.className = 'wide'; l.append(document.createTextNode(label), el); f.append(l); return el; };
+    const sel = (opts, val, blank) => { const s = document.createElement('select'); if (blank) s.append(new Option(blank, '')); opts.forEach((o) => s.append(new Option(o, o))); s.value = val || ''; return s; };
+    const inp = (type, val) => { const i = document.createElement('input'); i.type = type; i.value = val || ''; return i; };
+    const d10 = (v) => /^\d{4}-\d{2}-\d{2}/.test(v || '') ? String(v).slice(0, 10) : '';
+    const who = field('Saved by', sel(TEAM, store.get(WHO) || r['Best follow-up'] || '', 'Choose your name'));
+    const st = field('Follow-up status', sel(STATUSES, r['Follow-up status'] || 'Not contacted'));
+    const last = field('Last contact date', inp('date', d10(r['Last contact date']) || new Date().toISOString().slice(0, 10)));
+    const nextD = field('Next action date', inp('date', d10(r['Next action date'])));
+    const reply = document.createElement('textarea'); reply.value = r['Their reply / notes'] || ''; field('Their reply / notes', reply, true);
+    const next = field('Next step', inp('text', r['Next step'] || ''), true);
+    const row = document.createElement('div'); row.className = 'row';
+    const b = document.createElement('button'); b.type = 'submit'; b.className = 'bni-btn solid'; b.textContent = 'Save follow-up';
+    const msg = document.createElement('span'); msg.setAttribute('role', 'status');
+    if (window.bniLastSaved === r['Lead ID']) { msg.className = 'ok'; msg.textContent = 'Saved to the master sheet ✓'; }
+    row.append(b, msg); f.append(row);
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!who.value) { msg.className = 'bad'; msg.textContent = 'Choose your name first.'; who.focus(); return; }
+      store.set(WHO, who.value);
+      b.disabled = true; b.textContent = 'Saving…'; msg.textContent = '';
+      try {
+        const res = await post({action: 'track', key: store.get(KEY), by: who.value, leadId: r['Lead ID'], status: st.value, lastDate: last.value, reply: reply.value, nextStep: next.value, nextDate: nextD.value});
+        if (!res.ok) throw new Error(res.error || 'Not saved');
+        const s = res.saved || [];
+        window.bniLastSaved = r['Lead ID'];
+        bniPatchLead(r['Lead ID'], {'Follow-up status': s[0] || null, 'Last contact date': s[1] || null, 'Their reply / notes': s[2] || null, 'Next step': s[3] || null, 'Next action date': s[4] || null});
+      } catch (e2) {
+        b.disabled = false; b.textContent = 'Save follow-up'; msg.className = 'bad';
+        msg.textContent = /password/i.test(String(e2)) ? 'Your session has expired – sign out and in again.' : 'Not saved: ' + String(e2.message || e2);
+      }
+    });
+    box.append(f);
+  };
+})();
+</script>
+</body>
+</html>

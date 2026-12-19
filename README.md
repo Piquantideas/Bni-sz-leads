@@ -11,3 +11,14 @@ The Apps Script in `apps-script/SaveLeads.gs` runs from the tracker sheet as a w
 The page is marked `noindex` so search engines don't list it.
 
 Live page: https://piquantideas.github.io/Bni-sz-leads/
+
+## Follow-up dashboard
+
+`dashboard/` is the China Leads 2026 follow-up dashboard for the power team: overview, lead database with filters and a follow-up pop-up for each lead, engagement strategy, and opportunities for other BNI Abundance members.
+
+- The page holds no lead data. After the team password is entered, it loads the Leads tab of the consolidated master sheet live from the Apps Script.
+- Follow-up updates saved from a lead's pop-up go to that lead's row (Follow-up status to Next action date), and each save is also logged in the master sheet's Follow-up log tab.
+- The password is checked by the Apps Script against the `TEAM_KEY` script property. It is not stored in this repository.
+- The BNI Abundance member list in the page comes from the chapter's public member list on bni-singapore.com.
+
+Live dashboard: https://piquantideas.github.io/Bni-sz-leads/dashboard/
