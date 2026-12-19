@@ -65,10 +65,15 @@ html,body{margin:0;background:#fff}
 .bni-hero-t{flex:1 1 260px;min-width:0}
 .bni-hero h1{margin:0;font-weight:800;font-size:clamp(18px,2.4vw,26px);letter-spacing:.01em;text-transform:uppercase;line-height:1.15;color:var(--ink)}
 .bni-hero p{margin:4px 0 0;color:var(--muted);font-size:12px}
-.bni-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.bni-tab{font:inherit;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:10px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);cursor:pointer;margin-bottom:-1px}
-.bni-tab[aria-selected="true"]{color:var(--red);border-bottom-color:var(--red)}
-.bni-tab:hover{color:var(--ink)}
+.bni [hidden]{display:none!important}
+.bni-tabs{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;background:var(--ink);padding:6px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.14);scrollbar-width:none}
+.bni-tabs::-webkit-scrollbar{display:none}
+.bni-tab{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;font-size:14px;letter-spacing:.02em;padding:12px 16px;border:0;border-radius:8px;background:transparent;color:#E9E6DF;cursor:pointer;white-space:nowrap}
+.bni-tab .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.16);font-size:12px}
+.bni-tab:hover{background:rgba(255,255,255,.09);color:#fff}
+.bni-tab[aria-selected="true"]{background:var(--red);color:#fff;box-shadow:0 2px 10px rgba(218,0,37,.45)}
+.bni-tab[aria-selected="true"] .n{background:#fff;color:var(--red)}
+.bni-tabhint{font-size:12.5px;color:var(--muted);margin:-10px 0 0}
 .bni-panel{display:flex;flex-direction:column;gap:22px}
 .bni h2{font-weight:800;font-size:16px;text-transform:uppercase;letter-spacing:.03em;margin:0 0 6px;display:flex;align-items:center;gap:8px;color:var(--ink)}
 .bni h2::before{content:"";width:4px;height:1.05em;background:var(--red);border-radius:2px;flex:none}
@@ -196,11 +201,12 @@ html,body{margin:0;background:#fff}
   </header>
 
   <nav class="bni-tabs" role="tablist" aria-label="Dashboard sections">
-    <button class="bni-tab" role="tab" type="button" data-tab="overview" aria-selected="true">Overview</button>
-    <button class="bni-tab" role="tab" type="button" data-tab="leads" aria-selected="false">Lead database</button>
-    <button class="bni-tab" role="tab" type="button" data-tab="strategy" aria-selected="false">Engagement strategy</button>
-    <button class="bni-tab" role="tab" type="button" data-tab="opportunity" aria-selected="false">Opportunity for BNI Abundance</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="overview" aria-selected="true"><span class="n">1</span>Overview</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="leads" aria-selected="false"><span class="n">2</span>Lead database</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="strategy" aria-selected="false"><span class="n">3</span>Engagement strategy</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="opportunity" aria-selected="false"><span class="n">4</span>Opportunity for BNI Abundance</button>
   </nav>
+  <p class="bni-tabhint" id="tabhint">This dashboard has four sections – use the tabs above to switch between them.</p>
   <div class="bni-toolbar" id="toolbar"><span id="loaded-at">Loading…</span><button type="button" class="bni-link" id="btn-refresh">Refresh data</button><button type="button" class="bni-link" id="btn-signout">Sign out</button></div>
 
   <section class="bni-panel" id="overview" role="tabpanel">
@@ -942,7 +948,7 @@ window.bniSafeUrl = (u) => (typeof u === 'string' && /^https?:\/\//.test(u)) ? u
     tabs.forEach((t) => document.querySelectorAll('#' + t).forEach((s) => { s.hidden = t !== name; }));
     dash.setLink(name);
   };
-  document.querySelectorAll('.bni-tab').forEach((b) => b.addEventListener('click', () => bniShowTab(b.dataset.tab)));
+  document.querySelectorAll('.bni-tab').forEach((b) => b.addEventListener('click', () => { bniShowTab(b.dataset.tab); document.querySelectorAll('.bni-tabs').forEach((n) => { if (n.getBoundingClientRect().top < 0) n.scrollIntoView({block: 'start'}); }); }));
   const h = (location.hash || '').slice(1);
   if (tabs.includes(h)) bniShowTab(h);
 
