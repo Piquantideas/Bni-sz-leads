@@ -33,14 +33,14 @@ const REROUTE_COL = 38;     // AL: Re-routed from, AM: Re-routed on, AN: Re-rout
 const PRIORITY_COL = 41;    // AO: Priority override
 const PRIORITIES = ['Tier C \u2013 low priority', 'Not a prospect \u2013 SG business owner / delegate'];
 const DASHBOARD_URL = 'https://piquantideas.github.io/Bni-sz-leads/dashboard/';
-// Who gets the email when a lead is re-routed to them. A member with no address here is emailed via Celestine.
-const EMAILS = {
-  'Celestine Koh': 'celestine@piquantideas.com',
-  'Vance Lim': 'vance@account-ink.com.sg',
-  'Jim Wong': 'jim.wong@propnex.com',
-  'Eisen': '',
-  'Ian Tan': 'iantan@fapl.sg'
-};
+// Who gets the email when a lead is re-routed to them. The addresses are kept privately in the
+// TEAM_EMAILS script property (Project Settings > Script Properties), as JSON, e.g.
+// {"Celestine Koh":"name@example.com","Vance Lim":"..."}. They are not stored on GitHub.
+// A member with no address is emailed via Celestine.
+function emails_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('TEAM_EMAILS') || '{}'); }
+  catch (err) { return {}; }
+}
 const STATUSES = ['Not contacted', 'Messaged \u2013 awaiting reply', 'Replied \u2013 interested', 'Call / meeting booked',
   'Proposal / intro in progress', 'Won \u2013 client or partner', 'Not now \u2013 revisit later', 'No response after 2 tries'];
 
@@ -193,8 +193,9 @@ function reroute_(d) {
 }
 
 function notify_(to, by, from, lead, note) {
-  const direct = EMAILS[to];
-  const address = direct || EMAILS['Celestine Koh'];
+  const emails = emails_();
+  const direct = emails[to];
+  const address = direct || emails['Celestine Koh'] || Session.getEffectiveUser().getEmail();
   const name = [lead[2], lead[1]].filter(String).join(' / ');
   const lines = [
     'Hi ' + to.split(' ')[0] + ',',
