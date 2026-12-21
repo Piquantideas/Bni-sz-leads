@@ -26,8 +26,21 @@ const MAX_IMAGES = 15;
 const MASTER_ID = '1KNtyO491wW8hLF01PpOBP99RdsghUs3x8Y3NLaGA_Mg';
 const LEADS_TAB = 'Leads';
 const LOG_TAB = 'Follow-up log';
-const LEADS_COLS = 37;      // A:AK
+const LEADS_COLS = 41;      // A:AO
 const TRACK_COL = 33;       // AG: Follow-up status, then AH:AK
+const OWNER_COL = 29;       // AC: Best follow-up
+const REROUTE_COL = 38;     // AL: Re-routed from, AM: Re-routed on, AN: Re-route note
+const PRIORITY_COL = 41;    // AO: Priority override
+const PRIORITIES = ['Tier C \u2013 low priority', 'Not a prospect \u2013 SG business owner / delegate'];
+const DASHBOARD_URL = 'https://piquantideas.github.io/Bni-sz-leads/dashboard/';
+// Who gets the email when a lead is re-routed to them. A member with no address here is emailed via Celestine.
+const EMAILS = {
+  'Celestine Koh': 'celestine@piquantideas.com',
+  'Vance Lim': 'vance@account-ink.com.sg',
+  'Jim Wong': 'jim.wong@propnex.com',
+  'Eisen': '',
+  'Ian Tan': 'iantan@fapl.sg'
+};
 const STATUSES = ['Not contacted', 'Messaged \u2013 awaiting reply', 'Replied \u2013 interested', 'Call / meeting booked',
   'Proposal / intro in progress', 'Won \u2013 client or partner', 'Not now \u2013 revisit later', 'No response after 2 tries'];
 
@@ -36,6 +49,7 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
     if (d.action === 'dashboard') return dashboard_(d);
     if (d.action === 'track') return track_(d);
+    if (d.action === 'reroute') return reroute_(d);
     if (!FOLDERS[d.by]) return reply_({ ok: false, error: 'Unknown team member' });
     const text = clean_(d.text), notes = clean_(d.notes), lead = clean_(d.lead);
     const images = Array.isArray(d.images) ? d.images.slice(0, MAX_IMAGES) : [];
@@ -121,22 +135,100 @@ function track_(d) {
     if (row < 0) return reply_({ ok: false, error: 'Lead not found' });
     const vals = [status, toDate(d.lastDate), short(d.reply), short(d.nextStep), toDate(d.nextDate)];
     sh.getRange(row, TRACK_COL, 1, 5).setValues([vals]);
+    const priority = String(d.priority || '');
+    if (d.priority !== undefined && (priority === '' || PRIORITIES.indexOf(priority) >= 0)) sh.getRange(row, PRIORITY_COL).setValue(priority);
 
-    let log = ss.getSheetByName(LOG_TAB);
-    if (!log) {
-      log = ss.insertSheet(LOG_TAB);
-      log.appendRow(['Saved at', 'Saved by', 'Lead ID', 'Lead', 'Follow-up status', 'Last contact date', 'Their reply / notes', 'Next step', 'Next action date']);
-      log.setFrozenRows(1);
-    }
     const name = sh.getRange(row, 3).getDisplayValue() || sh.getRange(row, 2).getDisplayValue();
-    log.appendRow([new Date(), d.by, id, name].concat(vals));
+    logRow_(ss, [new Date(), d.by, id, name].concat(vals).concat([sh.getRange(row, PRIORITY_COL).getDisplayValue()]));
 
     const saved = sh.getRange(row, TRACK_COL, 1, 5).getDisplayValues()[0];
-    return reply_({ ok: true, leadId: id, saved: saved });
+    return reply_({ ok: true, leadId: id, saved: saved, priority: sh.getRange(row, PRIORITY_COL).getDisplayValue(), tier: sh.getRange(row, 28).getDisplayValue() });
   } finally {
     lock.releaseLock();
   }
 }
+
+function logRow_(ss, values) {
+  let log = ss.getSheetByName(LOG_TAB);
+  if (!log) {
+    log = ss.insertSheet(LOG_TAB);
+    log.appendRow(['Saved at', 'Saved by', 'Lead ID', 'Lead', 'Follow-up status', 'Last contact date', 'Their reply / notes', 'Next step', 'Next action date', 'Priority override']);
+    log.setFrozenRows(1);
+  }
+  log.appendRow(values);
+}
+
+// Moves a lead to another member's follow-up list, records who moved it, and emails the new owner.
+function reroute_(d) {
+  if (!authorised_(d.key)) return reply_({ ok: false, error: 'Wrong password' });
+  if (!FOLDERS[d.by]) return reply_({ ok: false, error: 'Pick your name first' });
+  if (!FOLDERS[d.to]) return reply_({ ok: false, error: 'Pick who to re-route to' });
+  const id = String(d.leadId || '');
+  if (!/^L\d{3,4}$/.test(id)) return reply_({ ok: false, error: 'Unknown lead' });
+  const note = clean_(d.note).slice(0, 1000);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  let lead, from, emailed = '';
+  try {
+    const ss = SpreadsheetApp.openById(MASTER_ID);
+    const sh = ss.getSheetByName(LEADS_TAB);
+    const ids = sh.getRange(1, 1, sh.getLastRow(), 1).getDisplayValues();
+    let row = -1;
+    for (let i = 1; i < ids.length; i++) { if (ids[i][0] === id) { row = i + 1; break; } }
+    if (row < 0) return reply_({ ok: false, error: 'Lead not found' });
+    from = sh.getRange(row, OWNER_COL).getDisplayValue();
+    if (from === d.to) return reply_({ ok: false, error: 'This lead is already with ' + d.to });
+    sh.getRange(row, OWNER_COL).setValue(d.to);
+    sh.getRange(row, REROUTE_COL, 1, 3).setValues([[from, new Date(), (note ? note + ' ' : '') + '(re-routed by ' + d.by + ')']]);
+    SpreadsheetApp.flush();
+    lead = sh.getRange(row, 1, 1, LEADS_COLS).getDisplayValues()[0];
+    logRow_(ss, [new Date(), d.by, id, lead[2] || lead[1], 'Re-routed from ' + from + ' to ' + d.to, '', note, '', '', '']);
+  } finally {
+    lock.releaseLock();
+  }
+
+  try { emailed = notify_(d.to, d.by, from, lead, note); } catch (err) { emailed = 'Email not sent: ' + err; }
+  return reply_({ ok: true, leadId: id, from: from, to: d.to, rerouted: [from, Utilities.formatDate(new Date(), 'Asia/Singapore', 'yyyy-MM-dd'), (note ? note + ' ' : '') + '(re-routed by ' + d.by + ')'], email: emailed, met: lead[29] });
+}
+
+function notify_(to, by, from, lead, note) {
+  const direct = EMAILS[to];
+  const address = direct || EMAILS['Celestine Koh'];
+  const name = [lead[2], lead[1]].filter(String).join(' / ');
+  const lines = [
+    'Hi ' + to.split(' ')[0] + ',',
+    '',
+    by + ' has re-routed a China lead to you for follow-up' + (from ? ' (previously with ' + from + ')' : '') + '.',
+    '',
+    'Lead: ' + id_(lead) + ' ' + name,
+    'Company: ' + (lead[3] || '-'),
+    'Industry: ' + (lead[6] || '-') + ' | City: ' + (lead[9] || '-') + ', ' + (lead[10] || '-'),
+    'Tier: ' + (lead[27] || '-') + ' | Met in Shenzhen by: ' + (lead[15] || '-'),
+    'WeChat: ' + (lead[13] || '-') + ' | Phone: ' + (lead[12] || '-'),
+    '',
+    'Opening angle: ' + (lead[30] || '-'),
+    'How we can help: ' + (lead[31] || '-'),
+    note ? '\nNote from ' + by + ': ' + note : '',
+    '',
+    (String(lead[29]).indexOf('Yes') === 0 ? 'You met them in Shenzhen.' : 'You did not meet them in Shenzhen - ask ' + (lead[15] || 'the teammate who did') + ' for a WeChat introduction first.'),
+    '',
+    'Open the dashboard, search ' + id_(lead) + ', and log your follow-up in the pop-up:',
+    DASHBOARD_URL,
+    '',
+    'BNI Abundance China Leads 2026'
+  ];
+  if (!direct) lines.unshift('[Please forward to ' + to + ' - no email address is on file for them yet.]', '');
+  MailApp.sendEmail({
+    to: address,
+    subject: 'China lead re-routed to you: ' + name + (lead[3] ? ' (' + lead[3] + ')' : ''),
+    body: lines.join('\n'),
+    name: 'BNI Abundance China Leads'
+  });
+  return direct ? 'Emailed ' + to : 'Emailed Celestine to forward to ' + to + ' (no email on file)';
+}
+
+function id_(lead) { return lead[0]; }
 
 // Stops text being read as a spreadsheet formula, and caps its length.
 function clean_(v) {

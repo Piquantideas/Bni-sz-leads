@@ -153,6 +153,10 @@ html,body{margin:0;background:#fff}
 .bni-mini td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .bni-miniwrap{overflow-x:auto}
 .bni-foot{font-size:11.5px;color:var(--muted)}
+.bni-reroute{margin-top:12px;padding:10px 12px;border-radius:8px;background:#EEF4FF;border:1px solid #BCD0F5;color:#1D3E7A;font-size:13px;line-height:1.5}
+.bni-reroute b{color:#1D3E7A}
+.bni-chip.rr{background:#EEF4FF;color:#1D3E7A;border:1px solid #BCD0F5}
+.bni-chip.low{background:#F1F0EC;color:#55514A;border:1px solid #D9D5CC}
 .bni-active{margin:8px 0 0;font-size:12.5px;color:var(--ink);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .bni-active .f{background:#FDE6EA;color:var(--red);border-radius:999px;padding:2px 10px;font-weight:700}
 .bni-me{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
@@ -1113,6 +1117,7 @@ dash.draw('acards', (el) => {
     ch('→ ' + (r['Best follow-up'] || '—'), 'g', null);
     ch(r['Lead type'] || '', 'g', 'Lead type');
     if (!/^Yes/.test(r['Follow-up member met them?'] || '')) ch('Needs intro', 'warn', null);
+    if (r['Re-routed from']) ch('↪ from ' + r['Re-routed from'], 'rr', null);
     const ang = document.createElement('div'); ang.className = 'ang'; ang.textContent = r['Opening angle'] || '';
     c.append(nm, co, chips, ang);
     c.addEventListener('click', () => bniOpenLead(r['Lead ID']));
@@ -1141,6 +1146,16 @@ dash.draw('detail', (el) => {
   const img = bniSafeUrl((r['All source images'] || '').split('\n')[0]);
   if (img) { const a = mk('a', 'bni-btn', 'View profile image'); a.href = img; a.target = '_blank'; a.rel = 'noopener'; hd.append(a); }
   el.append(hd);
+  if (r['Re-routed from']) {
+    const rb = mk('div', 'bni-reroute');
+    rb.append(document.createTextNode('↪ Re-routed from '), mk('b', null, r['Re-routed from'], 'Re-routed from'), document.createTextNode(' to '), mk('b', null, r['Best follow-up'] || '—'), document.createTextNode(r['Re-routed on'] ? ' on ' + r['Re-routed on'] : ''), document.createTextNode(r['Re-route note'] ? ' – ' + r['Re-route note'] : ''));
+    el.append(rb);
+  }
+  if (r['Priority override']) {
+    const pb = mk('div', 'bni-reroute'); pb.style.background = '#F7F6F3'; pb.style.borderColor = '#D9D5CC'; pb.style.color = '#55514A';
+    pb.append(document.createTextNode('Marked by the team: '), mk('b', null, r['Priority override'], 'Priority override'), document.createTextNode(' – shown as Tier C.'));
+    el.append(pb);
+  }
 
   const play = mk('div', 'bni-play');
   const ph = mk('div'); ph.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between';
@@ -1195,7 +1210,10 @@ dash.draw('rows', (tb) => {
     const cell = (v, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = v == null ? '' : v; tr.append(td); return td; };
     cell(r['Lead ID']); cell(r['Name (English)']); cell(r['Name (Chinese)']); cell(r['Company']); cell(r['Industry']);
     const tt = cell(''); const tg = document.createElement('span'); tg.className = 'bni-tier ' + (r['Priority tier'] || ''); tg.textContent = r['Priority tier'] || ''; tt.append(tg);
-    cell(r['Score'], 'num'); cell(r['Best follow-up']);
+    cell(r['Score'], 'num');
+    const oc = cell(r['Best follow-up']);
+    if (r['Re-routed from']) { const rc = document.createElement('span'); rc.className = 'bni-chip rr'; rc.style.marginLeft = '6px'; rc.textContent = '↪ from ' + r['Re-routed from']; oc.append(rc); }
+    if (r['Priority override']) { const lc = document.createElement('span'); lc.className = 'bni-chip low'; lc.style.marginLeft = '6px'; lc.textContent = /^Not a prospect/.test(r['Priority override']) ? 'Not a prospect' : 'Low priority'; tt.append(lc); }
     cell(/^Yes/.test(r['Follow-up member met them?'] || '') ? 'Yes' : 'Needs intro');
     const stv = r['Follow-up status'] || 'Not contacted';
     const sc = cell(''); const sp = document.createElement('span'); sp.className = 'bni-st ' + bniStClass(stv); sp.textContent = stv; sc.append(sp);
@@ -1399,6 +1417,8 @@ dash.draw('countries', (tb) => bniMiniRows(tb, 'by_country', 3, (r, c) => { c(r.
     const nextD = field('Next action date', inp('date', d10(r['Next action date'])));
     const reply = document.createElement('textarea'); reply.value = r['Their reply / notes'] || ''; field('Their reply / notes', reply, true);
     const next = field('Next step', inp('text', r['Next step'] || ''), true);
+    const PRI = ['Tier C – low priority', 'Not a prospect – SG business owner / delegate'];
+    const pri = field('Priority (team feedback)', sel(PRI, r['Priority override'] || '', 'Keep scored tier'), true);
     const row = document.createElement('div'); row.className = 'row';
     const b = document.createElement('button'); b.type = 'submit'; b.className = 'bni-btn solid'; b.textContent = 'Save follow-up';
     const msg = document.createElement('span'); msg.setAttribute('role', 'status');
@@ -1410,17 +1430,51 @@ dash.draw('countries', (tb) => bniMiniRows(tb, 'by_country', 3, (r, c) => { c(r.
       store.set(WHO, who.value);
       b.disabled = true; b.textContent = 'Saving…'; msg.textContent = '';
       try {
-        const res = await post({action: 'track', key: store.get(KEY), by: who.value, leadId: r['Lead ID'], status: st.value, lastDate: last.value, reply: reply.value, nextStep: next.value, nextDate: nextD.value});
+        const res = await post({action: 'track', key: store.get(KEY), by: who.value, leadId: r['Lead ID'], status: st.value, lastDate: last.value, reply: reply.value, nextStep: next.value, nextDate: nextD.value, priority: pri.value});
         if (!res.ok) throw new Error(res.error || 'Not saved');
         const s = res.saved || [];
         window.bniLastSaved = r['Lead ID'];
-        bniPatchLead(r['Lead ID'], {'Follow-up status': s[0] || null, 'Last contact date': s[1] || null, 'Their reply / notes': s[2] || null, 'Next step': s[3] || null, 'Next action date': s[4] || null});
+        bniPatchLead(r['Lead ID'], {'Follow-up status': s[0] || null, 'Last contact date': s[1] || null, 'Their reply / notes': s[2] || null, 'Next step': s[3] || null, 'Next action date': s[4] || null, 'Priority override': res.priority || null, 'Priority tier': res.tier || r['Priority tier']});
       } catch (e2) {
         b.disabled = false; b.textContent = 'Save follow-up'; msg.className = 'bad';
         msg.textContent = /password/i.test(String(e2)) ? 'Your session has expired – sign out and in again.' : 'Not saved: ' + String(e2.message || e2);
       }
     });
     box.append(f);
+
+    // Re-route to another member
+    const rr = document.createElement('div'); rr.className = 'bni-tform'; rr.style.borderTopStyle = 'solid';
+    const openBtn = document.createElement('button'); openBtn.type = 'button'; openBtn.className = 'bni-btn'; openBtn.textContent = '↪ Re-route to another member';
+    const rrRow = document.createElement('div'); rrRow.className = 'row'; rrRow.append(openBtn);
+    const hint = document.createElement('span'); hint.style.cssText = 'font-size:12px;color:#6B675C'; hint.textContent = 'Better suited to someone else? Move it to their list – they get an email.'; rrRow.append(hint);
+    rr.append(rrRow);
+    const panel = document.createElement('div'); panel.className = 'bni-tform'; panel.hidden = true; panel.style.cssText = 'margin-top:0;border-top:0;padding-top:4px';
+    const lab = (t, el, wide) => { const l = document.createElement('label'); if (wide) l.className = 'wide'; l.append(document.createTextNode(t), el); panel.append(l); return el; };
+    const toSel = lab('Re-route to', sel(TEAM.filter((n) => n !== r['Best follow-up']), '', 'Choose member'));
+    const bySel = lab('Re-routed by', sel(TEAM, store.get(WHO) || '', 'Choose your name'));
+    const note = document.createElement('textarea'); note.placeholder = 'Why, and anything they should know (optional)'; lab('Note for them', note, true);
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'bni-btn solid'; go.textContent = 'Re-route & email them';
+    const rmsg = document.createElement('span'); rmsg.setAttribute('role', 'status');
+    const goRow = document.createElement('div'); goRow.className = 'row'; goRow.append(go, rmsg); panel.append(goRow);
+    if (window.bniLastRerouted && window.bniLastRerouted.id === r['Lead ID']) { rmsg.className = 'ok'; rmsg.textContent = window.bniLastRerouted.msg; panel.hidden = false; }
+    openBtn.addEventListener('click', () => { panel.hidden = !panel.hidden; });
+    go.addEventListener('click', async () => {
+      if (!toSel.value) { rmsg.className = 'bad'; rmsg.textContent = 'Choose who to re-route to.'; return; }
+      if (!bySel.value) { rmsg.className = 'bad'; rmsg.textContent = 'Choose your name.'; return; }
+      store.set(WHO, bySel.value);
+      go.disabled = true; go.textContent = 'Re-routing…'; rmsg.textContent = '';
+      try {
+        const res = await post({action: 'reroute', key: store.get(KEY), by: bySel.value, to: toSel.value, leadId: r['Lead ID'], note: note.value});
+        if (!res.ok) throw new Error(res.error || 'Not re-routed');
+        window.bniLastRerouted = {id: r['Lead ID'], msg: `Re-routed to ${res.to} ✓ ${res.email || ''}`};
+        bniPatchLead(r['Lead ID'], {'Best follow-up': res.to, 'Re-routed from': res.rerouted[0] || null, 'Re-routed on': res.rerouted[1] || null, 'Re-route note': res.rerouted[2] || null, 'Follow-up member met them?': res.met || r['Follow-up member met them?']});
+      } catch (e3) {
+        go.disabled = false; go.textContent = 'Re-route & email them'; rmsg.className = 'bad';
+        rmsg.textContent = /password/i.test(String(e3)) ? 'Your session has expired – sign out and in again.' : 'Not re-routed: ' + String(e3.message || e3);
+      }
+    });
+    rr.append(panel);
+    box.append(rr);
   };
 })();
 </script>
