@@ -241,3 +241,9 @@ function clean_(v) {
 function reply_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
+
+// Run this once from the Apps Script editor (select it next to Debug, then click Run) to let the
+// script send re-route emails from your account. It sends nothing.
+function authoriseEmail() {
+  Logger.log('Emails left today: ' + MailApp.getRemainingDailyQuota());
+}
