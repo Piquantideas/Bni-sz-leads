@@ -26,11 +26,12 @@ const MAX_IMAGES = 15;
 const MASTER_ID = '1KNtyO491wW8hLF01PpOBP99RdsghUs3x8Y3NLaGA_Mg';
 const LEADS_TAB = 'Leads';
 const LOG_TAB = 'Follow-up log';
-const LEADS_COLS = 42;      // A:AP (AP: Bring in (expert))
+const LEADS_COLS = 43;      // A:AQ (AP: Bring in (expert), AQ: Brought in on)
 const TRACK_COL = 33;       // AG: Follow-up status, then AH:AK
 const OWNER_COL = 29;       // AC: Best follow-up
 const REROUTE_COL = 38;     // AL: Re-routed from, AM: Re-routed on, AN: Re-route note
 const BRING_COL = 42;       // AP: Bring in (expert)
+const BROUGHT_COL = 43;     // AQ: Brought in on
 const PRIORITY_COL = 41;    // AO: Priority override
 const PRIORITIES = ['Tier C \u2013 low priority', 'Not a prospect \u2013 SG business owner / delegate'];
 const DASHBOARD_URL = 'https://piquantideas.github.io/Bni-sz-leads/dashboard/';
@@ -51,6 +52,7 @@ function doPost(e) {
     if (d.action === 'dashboard') return dashboard_(d);
     if (d.action === 'track') return track_(d);
     if (d.action === 'reroute') return reroute_(d);
+    if (d.action === 'bringin') return bringin_(d);
     if (!FOLDERS[d.by]) return reply_({ ok: false, error: 'Unknown team member' });
     const text = clean_(d.text), notes = clean_(d.notes), lead = clean_(d.lead);
     const images = Array.isArray(d.images) ? d.images.slice(0, MAX_IMAGES) : [];
@@ -245,6 +247,64 @@ function clean_(v) {
 
 function reply_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// The lead's owner has added the "Bring in" teammate to a WeChat group with the lead:
+// record the date, log it, and email the teammate so they follow up.
+function bringin_(d) {
+  if (!authorised_(d.key)) return reply_({ ok: false, error: 'Wrong password' });
+  if (!FOLDERS[d.by]) return reply_({ ok: false, error: 'Pick your name first' });
+  const id = String(d.leadId || '');
+  if (!/^L\d{3,4}$/.test(id)) return reply_({ ok: false, error: 'Unknown lead' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  let lead, bring, emailed = '';
+  try {
+    const ss = SpreadsheetApp.openById(MASTER_ID);
+    const sh = ss.getSheetByName(LEADS_TAB);
+    const ids = sh.getRange(1, 1, sh.getLastRow(), 1).getDisplayValues();
+    let row = -1;
+    for (let i = 1; i < ids.length; i++) { if (ids[i][0] === id) { row = i + 1; break; } }
+    if (row < 0) return reply_({ ok: false, error: 'Lead not found' });
+    bring = sh.getRange(row, BRING_COL).getDisplayValue();
+    if (!bring) return reply_({ ok: false, error: 'This lead has no teammate to bring in' });
+    sh.getRange(row, BROUGHT_COL).setValue(new Date());
+    SpreadsheetApp.flush();
+    lead = sh.getRange(row, 1, 1, LEADS_COLS).getDisplayValues()[0];
+    logRow_(ss, [new Date(), d.by, id, lead[2] || lead[1], 'Brought in ' + bring + ' (WeChat group)', '', clean_(d.note).slice(0, 1000), '', '', '']);
+  } finally {
+    lock.releaseLock();
+  }
+  try { emailed = notifyBringin_(bring, d.by, lead); } catch (err) { emailed = 'Email not sent: ' + err; }
+  return reply_({ ok: true, leadId: id, on: Utilities.formatDate(new Date(), 'Asia/Singapore', 'yyyy-MM-dd'), email: emailed });
+}
+
+function notifyBringin_(to, by, lead) {
+  const emails = emails_();
+  const direct = emails[to];
+  const address = direct || emails['Celestine Koh'] || Session.getEffectiveUser().getEmail();
+  const name = [lead[2], lead[1]].filter(String).join(' / ');
+  const lines = [
+    'Hi ' + to.split(' ')[0] + ',',
+    '',
+    by + ' has added you to a WeChat group with a China lead so you can follow up on your side of the business.',
+    '',
+    'Lead: ' + id_(lead) + ' ' + name,
+    'Company: ' + (lead[3] || '-'),
+    'Industry: ' + (lead[6] || '-') + ' | City: ' + (lead[9] || '-') + ', ' + (lead[10] || '-'),
+    'Status with ' + by + ': ' + (lead[32] || 'Not contacted'),
+    'Their reply / notes: ' + (lead[34] || '-'),
+    '',
+    'How we can help: ' + (lead[31] || '-'),
+    '',
+    'Say hello in the group within a day, then keep ' + by + ' posted. It shows under "Teammates bringing you in" in My tasks:',
+    DASHBOARD_URL,
+    '',
+    'BNI Abundance China Leads 2026'
+  ];
+  if (!direct) lines.unshift('[Please forward to ' + to + ' - no email address is on file for them yet.]', '');
+  MailApp.sendEmail({ to: address, subject: 'You have been brought in: ' + name + (lead[3] ? ' (' + lead[3] + ')' : ''), body: lines.join('\n'), name: 'BNI Abundance China Leads' });
+  return direct ? 'Emailed ' + to : 'Emailed Celestine to forward to ' + to;
 }
 
 // Run this once from the Apps Script editor (select it next to Debug, then click Run) to let the

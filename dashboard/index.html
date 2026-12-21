@@ -161,6 +161,27 @@ html,body{margin:0;background:#fff}
 .bni-active .f{background:#FDE6EA;color:var(--red);border-radius:999px;padding:2px 10px;font-weight:700}
 .bni-me{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .bni-me .lbl{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
+.bni-tasksum{margin:6px 0 4px;font-size:15px;line-height:1.5}
+.bni-tsec{margin-top:20px}
+.bni-tsec h3{margin:0 0 4px;font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.bni-tsec h3 .c{font-size:12px;font-weight:800;min-width:22px;text-align:center;padding:1px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.bni-tsec .why{margin:0 0 10px;color:var(--muted);font-size:12.5px}
+.bni-tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px}
+.bni-task{background:#fff;border:1px solid var(--line);border-left:5px solid #9A958A;border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:5px;min-width:0}
+.bni-task:hover{box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.bni-task:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.bni-task .nm{font-weight:700;font-size:14.5px}
+.bni-task .co{color:var(--muted);font-size:12px}
+.bni-task .do{font-size:13px;line-height:1.45}
+.bni-task.t-due{border-left-color:var(--red)}
+.bni-task.t-bring{border-left-color:#3B6FD4}
+.bni-task.t-you{border-left-color:#1E8A4C}
+.bni-task.t-reach{border-left-color:#2B2A26}
+.bni-tmore{margin-top:10px}
+.bni-tmore summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--red)}
+.bni-tmore[open] summary{margin-bottom:10px}
+.bni-tnone{margin:0;color:var(--muted);font-size:13px;font-style:italic}
+.bni-brought{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bni-mebtn{font:inherit;font-weight:700;font-size:13px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .bni-mebtn[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
 .bni-mebtn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
@@ -206,11 +227,12 @@ html,body{margin:0;background:#fff}
 
   <nav class="bni-tabs" role="tablist" aria-label="Dashboard sections">
     <button class="bni-tab" role="tab" type="button" data-tab="overview" aria-selected="true"><span class="n">1</span>Overview</button>
-    <button class="bni-tab" role="tab" type="button" data-tab="leads" aria-selected="false"><span class="n">2</span>Lead database</button>
-    <button class="bni-tab" role="tab" type="button" data-tab="strategy" aria-selected="false"><span class="n">3</span>Engagement strategy</button>
-    <button class="bni-tab" role="tab" type="button" data-tab="opportunity" aria-selected="false"><span class="n">4</span>Opportunity for BNI Abundance</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="tasks" aria-selected="false"><span class="n">2</span>My tasks</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="leads" aria-selected="false"><span class="n">3</span>Lead database</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="strategy" aria-selected="false"><span class="n">4</span>Engagement strategy</button>
+    <button class="bni-tab" role="tab" type="button" data-tab="opportunity" aria-selected="false"><span class="n">5</span>Opportunity for BNI Abundance</button>
   </nav>
-  <p class="bni-tabhint" id="tabhint">This dashboard has four sections – use the tabs above to switch between them.</p>
+  <p class="bni-tabhint" id="tabhint">This dashboard has five sections – use the tabs above to switch between them.</p>
   <div class="bni-toolbar" id="toolbar"><span id="loaded-at">Loading…</span><button type="button" class="bni-link" id="btn-refresh">Refresh data</button><button type="button" class="bni-link" id="btn-signout">Sign out</button></div>
 
   <section class="bni-panel" id="overview" role="tabpanel">
@@ -295,6 +317,21 @@ html,body{margin:0;background:#fff}
       <h2>Tier A – start here</h2>
       <p class="bni-sub">Every Tier A lead, highest score first. Click a card for the follow-up pop-up.</p>
       <div class="bni-acards dash-skeleton" data-draw="acards" data-source="tier_a"></div>
+    </div>
+  </section>
+
+  <section class="bni-panel" id="tasks" role="tabpanel" hidden>
+    <div class="bni-card">
+      <h2>My tasks</h2>
+      <p class="bni-sub">Pick your name to see what to do next: follow-ups due, teammates to bring into a WeChat group, leads still to contact, and leads a teammate is bringing you into. Click any task to open the lead.</p>
+      <div class="bni-chips" role="group" aria-label="Whose tasks">
+        <button class="bni-mebtn" type="button" data-taskme="Celestine Koh" aria-pressed="false">Celestine</button>
+        <button class="bni-mebtn" type="button" data-taskme="Vance Lim" aria-pressed="false">Vance</button>
+        <button class="bni-mebtn" type="button" data-taskme="Jim Wong" aria-pressed="false">Jim</button>
+        <button class="bni-mebtn" type="button" data-taskme="Eisen" aria-pressed="false">Eisen</button>
+        <button class="bni-mebtn" type="button" data-taskme="Ian Tan" aria-pressed="false">Ian</button>
+      </div>
+      <div id="task-board" data-draw="tasks" data-source="my_tasks"></div>
     </div>
   </section>
 
@@ -556,7 +593,7 @@ html,body{margin:0;background:#fff}
 <script>
 // Small runtime that gives the page the same data, filter and drawing helpers it has inside Claude.
 (function () {
-  const DEFAULTS = {q: '', owner: '', open: false, status: '', tier: '', sector: '', industry: '', uploader: '', country: '', ask: '', lead: '', member: '', mtype: '', mtier: ''};
+  const DEFAULTS = {me: '', q: '', owner: '', open: false, status: '', tier: '', sector: '', industry: '', uploader: '', country: '', ask: '', lead: '', member: '', mtype: '', mtier: ''};
   const S = {params: Object.assign({}, DEFAULTS), rows: {}, status: {}, cols: {}, loaders: {}, calcs: {}, cache: {}, draws: {}, onData: []};
   function calcData(id) {
     if (id in S.cache) return S.cache[id];
@@ -933,6 +970,42 @@ dash.calc('filtered', {
   }
 });
 
+dash.calc('my_tasks', {
+  inputs: ['leads'], title: 'My tasks',
+  description: 'For the member picked in My tasks: follow-ups due within 3 days (or overdue), warm leads where it is time to bring in the teammate, leads not contacted yet (Tier A first), and leads where a teammate is bringing this member in.',
+  fn: (leads) => {
+    const me = dash.params().me || '';
+    if (!me) return [];
+    const today = new Date().toISOString().slice(0, 10);
+    const soon = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+    const st = (r) => r['Follow-up status'] || 'Not contacted';
+    const closed = (r) => /^(Won|Not now|No response)/.test(st(r));
+    const warm = (r) => /^(Replied|Call|Proposal)/.test(st(r));
+    const d10 = (v) => /^\d{4}-\d{2}-\d{2}/.test(v || '') ? String(v).slice(0, 10) : '';
+    const tierN = (r) => ({A: 0, B: 1, C: 2}[r['Priority tier']] ?? 3);
+    const out = [];
+    const add = (sec, r, what, extra) => out.push(Object.assign({sec, id: r['Lead ID'], name: r['Name (English)'] || r['Name (Chinese)'] || r['Lead ID'], zh: r['Name (Chinese)'] || '', company: r['Company'] || '', tier: r['Priority tier'] || '', status: st(r), owner: r['Best follow-up'] || '', bring: r['Bring in (expert)'] || '', what}, extra || {}));
+    const mine = leads.filter((r) => r['Best follow-up'] === me);
+    mine.filter((r) => !closed(r) && d10(r['Next action date']) && d10(r['Next action date']) <= soon)
+      .sort((a, b) => d10(a['Next action date']).localeCompare(d10(b['Next action date'])))
+      .forEach((r) => { const dd = d10(r['Next action date']); add('due', r, (r['Next step'] || 'Follow up') + ' – ' + (dd < today ? 'overdue since ' : 'due ') + dd, {date: dd, late: dd < today}); });
+    mine.filter((r) => r['Bring in (expert)'] && !r['Brought in on'] && warm(r) && r['Bring in (expert)'] !== me)
+      .forEach((r) => add('bring', r, 'They have replied. Add ' + r['Bring in (expert)'] + ' to a WeChat group with them, introduce them, then press "Brought in ✓" in the pop-up.'));
+    mine.filter((r) => st(r) === 'Not contacted' && !r['Priority override'])
+      .sort((a, b) => tierN(a) - tierN(b) || (b['Score'] ?? 0) - (a['Score'] ?? 0))
+      .forEach((r) => add('reach', r, (r['Opening angle'] || 'Send the WeChat message in the pop-up.') + (r['Bring in (expert)'] && r['Bring in (expert)'] !== me ? ' The message already introduces ' + r['Bring in (expert)'] + '.' : '')));
+    leads.filter((r) => r['Bring in (expert)'] === me && r['Best follow-up'] !== me && !closed(r))
+      .sort((a, b) => (b['Brought in on'] ? 1 : 0) - (a['Brought in on'] ? 1 : 0) || tierN(a) - tierN(b))
+      .forEach((r) => add('you', r, r['Brought in on']
+        ? r['Best follow-up'] + ' added you to a WeChat group on ' + d10(r['Brought in on']) + '. Say hello and follow up on your side.'
+        : r['Best follow-up'] + ' will add you to a WeChat group once they reply (now: ' + st(r) + '). Nothing to do yet.', {ready: !!r['Brought in on']}));
+    const later = mine.filter((r) => r['Bring in (expert)'] && !r['Brought in on'] && !warm(r) && !closed(r) && r['Bring in (expert)'] !== me).length;
+    out.forEach((t) => { t.later = later; });
+    if (!out.length) out.push({sec: 'none', later});
+    return out;
+  }
+});
+
 dash.calc('shown', {
   inputs: ['filtered'], title: 'Number of matching leads',
   description: 'How many leads match the current filters.',
@@ -945,7 +1018,7 @@ window.bniSafeUrl = (u) => (typeof u === 'string' && /^https?:\/\//.test(u)) ? u
 
 <script>
 (function () {
-  const tabs = ['overview', 'leads', 'strategy', 'opportunity'];
+  const tabs = ['overview', 'tasks', 'leads', 'strategy', 'opportunity'];
   window.bniShowTab = (name) => {
     if (!tabs.includes(name)) name = 'overview';
     document.querySelectorAll('.bni-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
@@ -969,7 +1042,14 @@ window.bniSafeUrl = (u) => (typeof u === 'string' && /^https?:\/\//.test(u)) ? u
   document.querySelectorAll('#lead-modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) close(); }));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('#lead-modal').forEach((m) => { if (!m.hidden) close(); }); });
 
-  document.querySelectorAll('.bni-mebtn').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-taskme]').forEach((b) => b.addEventListener('click', () => {
+    const cur = dash.params().me || '';
+    const v = cur === b.dataset.taskme ? null : b.dataset.taskme;
+    try { if (v) localStorage.setItem('bniDashWho', v); } catch (e) {}
+    dash.setParams({me: v});
+  }));
+  try { const w = localStorage.getItem('bniDashWho'); if (w && !dash.params().me) dash.setParams({me: w}); } catch (e) {}
+  document.querySelectorAll('.bni-mebtn[data-me]').forEach((b) => b.addEventListener('click', () => {
     const p = dash.params(); const cur = p.owner || ''; const open = p.open || null;
     dash.resetParams();
     document.querySelectorAll('#bni-q').forEach((i) => { i.value = ''; });
@@ -978,7 +1058,7 @@ window.bniSafeUrl = (u) => (typeof u === 'string' && /^https?:\/\//.test(u)) ? u
   document.querySelectorAll('#bni-open').forEach((c) => c.addEventListener('change', () => dash.setParams({open: c.checked || null})));
   dash.onData(() => {
     const p = dash.params();
-    document.querySelectorAll('.bni-mebtn').forEach((b) => b.setAttribute('aria-pressed', String((p.owner || '') === b.dataset.me)));
+    document.querySelectorAll('.bni-mebtn[data-me]').forEach((b) => b.setAttribute('aria-pressed', String((p.owner || '') === b.dataset.me)));
     document.querySelectorAll('#bni-open').forEach((c) => { c.checked = !!p.open; });
   });
   let t;
@@ -994,6 +1074,63 @@ window.bniSafeUrl = (u) => (typeof u === 'string' && /^https?:\/\//.test(u)) ? u
 
 window.bniStClass = (st) => /^Not contacted/.test(st) ? 's-new' : /^Messaged/.test(st) ? 's-wait' : /^(Replied|Call|Proposal)/.test(st) ? 's-hot' : /^Won/.test(st) ? 's-won' : 's-off';
 window.bniToday = () => new Date().toISOString().slice(0, 10);
+
+dash.draw('tasks', (el) => {
+  const me = dash.params().me || '';
+  document.querySelectorAll('[data-taskme]').forEach((b) => b.setAttribute('aria-pressed', String(me === b.dataset.taskme)));
+  el.replaceChildren();
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  if (!me) { el.append(mk('p', 'bni-tnone', 'Pick your name above to see your tasks.')); return; }
+  const d = dash.data('my_tasks');
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  if (d.status !== 'ok' || !d.data) { if (d.status === 'error') el.append(mk('p', 'bni-err', "Couldn't load the Leads sheet.")); return; }
+  const rows = d.data.filter((t) => t.sec !== 'none');
+  const by = (s) => rows.filter((t) => t.sec === s);
+  const later = d.data.length ? d.data[0].later : 0;
+  const first = me.split(' ')[0];
+  const due = by('due'), bring = by('bring'), reach = by('reach'), you = by('you');
+  const youReady = you.filter((t) => t.ready);
+  const sum = mk('p', 'bni-tasksum');
+  const b = (n) => mk('b', null, String(n));
+  const pl = (n, one, many) => ' ' + (n === 1 ? one : many);
+  sum.append(document.createTextNode(first + ': '), b(due.length), document.createTextNode(pl(due.length, 'follow-up', 'follow-ups') + ' due, '), b(bring.length), document.createTextNode(pl(bring.length, 'teammate', 'teammates') + ' to bring in, '),
+    b(reach.length), document.createTextNode(pl(reach.length, 'lead', 'leads') + ' to contact (' + reach.filter((t) => t.tier === 'A').length + ' Tier A), and '), b(youReady.length), document.createTextNode(pl(youReady.length, 'group', 'groups') + ' you were added to.'));
+  el.append(sum);
+  const card = (t, i) => {
+    const c = mk('div', 'bni-task t-' + t.sec); c.tabIndex = 0; c.setAttribute('role', 'button');
+    const mark = (e, f) => { e.setAttribute('data-source', 'my_tasks'); e.setAttribute('data-row', String(d.data.indexOf(t))); e.setAttribute('data-field', f); return e; };
+    const nm = mark(mk('div', 'nm', t.name + (t.zh && t.zh !== t.name ? ' · ' + t.zh : '')), 'name');
+    const co = mk('div', 'co', [t.id, t.company].filter(Boolean).join(' · '));
+    const chips = mk('div', 'bni-chips');
+    if (t.tier) { const tg = mk('span', 'bni-tier ' + t.tier, t.tier); chips.append(tg); }
+    chips.append(mk('span', 'bni-st ' + bniStClass(t.status), t.status));
+    if (t.sec === 'you') chips.append(mk('span', 'bni-chip g', 'Owner: ' + t.owner));
+    else if (t.bring && t.bring !== me) chips.append(mk('span', 'bni-chip rr', '🤝 + ' + t.bring));
+    if (t.late) chips.append(mk('span', 'bni-chip', 'Overdue'));
+    const what = mark(mk('div', 'do', t.what), 'what');
+    c.append(nm, co, chips, what);
+    const open = () => bniOpenLead(t.id);
+    c.addEventListener('click', open);
+    c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    return c;
+  };
+  const section = (title, why, list, max, emptyTxt) => {
+    const s = mk('div', 'bni-tsec');
+    const h = mk('h3'); h.append(document.createTextNode(title + ' '), mk('span', 'c', String(list.length)));
+    s.append(h, mk('p', 'why', why));
+    if (!list.length) { s.append(mk('p', 'bni-tnone', emptyTxt)); el.append(s); return; }
+    const g = mk('div', 'bni-tlist'); list.slice(0, max).forEach((t) => g.append(card(t))); s.append(g);
+    if (list.length > max) {
+      const det = mk('details', 'bni-tmore'); det.append(mk('summary', null, 'Show ' + (list.length - max) + ' more'));
+      const g2 = mk('div', 'bni-tlist'); list.slice(max).forEach((t) => g2.append(card(t))); det.append(g2); s.append(det);
+    }
+    el.append(s);
+  };
+  section('1 · Follow-ups due', 'Next action date is today, in the next 3 days, or already passed. Log what happened in the pop-up and set the next date.', due, 12, 'Nothing due – nice.');
+  section('2 · Bring a teammate in', 'These leads replied. Create a WeChat group with the lead and your teammate, introduce them, then press "Brought in ✓" in the pop-up – your teammate gets an email.' + (later ? ' ' + later + ' more leads have a teammate to bring in once they reply.' : ''), bring, 12, later ? 'None yet – they appear here as soon as a lead replies (' + later + ' waiting).' : 'No teammates to bring in.');
+  section('3 · Reach out', 'Leads you met that you haven\'t contacted yet, Tier A first. Copy the WeChat message in the pop-up, send it, then set the status to "Messaged".', reach, 9, 'Everyone has been contacted.');
+  section('4 · Teammates bringing you in', 'Leads where your trade fits. Ones you\'ve been added to come first – say hello in the group. The rest wait until the owner gets a reply.', you, 9, 'No teammate is bringing you in yet.');
+});
 
 dash.draw('kpi', (el) => {
   const k = dash.data('kpis');
@@ -1182,7 +1319,9 @@ dash.draw('detail', (el) => {
   if (r['Bring in (expert)']) {
     const bi = mk('div', 'bni-reroute'); bi.style.marginTop = '10px';
     bi.append(document.createTextNode('🤝 Bring in '), mk('b', null, r['Bring in (expert)'], 'Bring in (expert)'),
-      document.createTextNode(' (' + (BNI_TRADE[r['Bring in (expert)']] || 'teammate') + '). Open the conversation yourself, then add them to a WeChat group with this lead once they reply.'));
+      document.createTextNode(' (' + (BNI_TRADE[r['Bring in (expert)']] || 'teammate') + '). ' + (r['Brought in on'] ? '' : 'Open the conversation yourself, then add them to a WeChat group with this lead once they reply.')));
+    if (r['Brought in on']) bi.append(mk('b', null, ' ✓ Brought in on ' + String(r['Brought in on']).slice(0, 10), 'Brought in on'));
+    else if (window.bniBringForm) bniBringForm(bi, r);
     play.append(bi);
   }
   const f = (k, field) => { const w = mk('div', 'bni-f'); w.append(mk('div', 'k', k), mk('div', 'v', r[field] || '—', field)); return w; };
@@ -1425,6 +1564,26 @@ dash.draw('countries', (tb) => bniMiniRows(tb, 'by_country', 3, (r, c) => { c(r.
   if (saved) load(saved, false); else { gate.hidden = false; pw.focus(); }
 
   // Follow-up form inside each lead's pop-up
+  window.bniBringForm = (box, r) => {
+    const w = document.createElement('div'); w.className = 'bni-brought';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'bni-btn solid'; b.textContent = 'Brought in ✓';
+    b.title = 'Press after you have added ' + r['Bring in (expert)'] + ' to a WeChat group with this lead';
+    const m = document.createElement('span'); m.setAttribute('role', 'status'); m.style.fontSize = '12px';
+    m.textContent = 'Press once you\'ve added ' + r['Bring in (expert)'].split(' ')[0] + ' to a WeChat group with them – they get an email.';
+    w.append(b, m); box.append(w);
+    b.addEventListener('click', async () => {
+      const who = store.get(WHO) || r['Best follow-up'];
+      b.disabled = true; b.textContent = 'Saving…';
+      try {
+        const res = await post({action: 'bringin', key: store.get(KEY), by: who, leadId: r['Lead ID']});
+        if (!res.ok) throw new Error(res.error || 'Not saved');
+        bniPatchLead(r['Lead ID'], {'Brought in on': res.on});
+      } catch (e) {
+        b.disabled = false; b.textContent = 'Brought in ✓'; m.className = 'bad';
+        m.textContent = /password/i.test(String(e)) ? 'Your session has expired – sign out and in again.' : 'Not saved: ' + String(e.message || e);
+      }
+    });
+  };
   window.bniTrackForm = (box, r) => {
     const f = document.createElement('form'); f.className = 'bni-tform';
     const field = (label, el, wide) => { const l = document.createElement('label'); if (wide) l.className = 'wide'; l.append(document.createTextNode(label), el); f.append(l); return el; };
