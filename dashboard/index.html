@@ -1088,12 +1088,23 @@ const BNI_TEAM = {
   'Eisen': {zh: '李维忠（Eisen）', co: 'On The Fly', what: '专做新加坡最后一公里配送，包括裕廊岛等限制区物流'},
   'Ian Tan': {zh: '陈春江（Ian）', co: 'Financial Alliance', what: '专注保险与财富规划，服务来新加坡发展的企业家和家庭'}
 };
+const BNI_COMPOUND = ['欧阳','司马','上官','诸葛','东方','皇甫','尉迟','公孙','慕容','令狐','夏侯','长孙','宇文','司徒','申屠','端木','南宫','西门','轩辕','钟离'];
+window.bniSalute = (r) => {
+  const zh = String(r['Name (Chinese)'] || '').trim();
+  if (/^[\u4e00-\u9fff]{1,4}$/.test(zh)) {
+    const sur = BNI_COMPOUND.find((c) => zh.length >= 3 && zh.startsWith(c)) || zh[0];
+    return sur + '总';
+  }
+  const en = String(r['Name (English)'] || '').replace(/\([^)]*\)/g, ' ').replace(/[^A-Za-z\u00C0-\u024F\s'-]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (en.length >= 2) return en[en.length - 1] + '总';
+  return (zh || String(r['Name (English)'] || '').replace(/\s*\(.*$/, '')).trim();
+};
 window.bniMessage = (r) => {
   const t = BNI_TEAM[r['Best follow-up']] || BNI_TEAM['Celestine Koh'];
-  const name = r['Name (Chinese)'] || r['Name (English)'] || '';
+  const name = window.bniSalute(r);
   const co = /[\u4e00-\u9fff]/.test(r['Company'] || '') ? `看到${r['Company']}的业务，` : '看到贵司的业务，';
   const met = /^Yes/.test(r['Follow-up member met them?'] || '') ? '很高兴在深圳BNI大会上认识您！' : '我的BNI Abundance队友在深圳BNI大会上认识了您，特别推荐我们认识。';
-  return `${name}${/[A-Za-z)]$/.test(name) ? ' ' : ''}您好，我是新加坡BNI Abundance分会的${t.zh}，来自${t.co}。${met}\n\n${co}我想和您分享：我们BNI Abundance团队是中国企业出海新加坡的长期合作伙伴，我${t.what}。\n\n方便的话，下周约个15分钟视频，聊聊您在新加坡或东南亚的计划？也很乐意为您引荐我们在新加坡的资源。`;
+  return `${name}${/[A-Za-z)]$/.test(name) ? ' ' : ''}您好，我是新加坡BNI Abundance分会的${t.zh}，来自${t.co}。${met}\n\n${co}我想和您分享：我们BNI Abundance团队是中国企业出海新加坡的长期合作伙伴，我${t.what}。\n\n方便的话，下周约个121，聊聊您在新加坡或东南亚的计划？也很乐意为您引荐我们在新加坡的资源。`;
 };
 
 dash.draw('acards', (el) => {
@@ -1474,7 +1485,9 @@ dash.draw('countries', (tb) => bniMiniRows(tb, 'by_country', 3, (r, c) => { c(r.
       }
     });
     rr.append(panel);
-    box.append(rr);
+    // Sit at the top of the follow-up section, just under its heading
+    rr.style.cssText = 'margin:10px 0 4px;padding:0 0 10px;border-top:0;border-bottom:1px dashed #D8D2C4';
+    box.insertBefore(rr, box.children[1] || null);
   };
 })();
 </script>
