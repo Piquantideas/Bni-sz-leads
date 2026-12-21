@@ -26,10 +26,11 @@ const MAX_IMAGES = 15;
 const MASTER_ID = '1KNtyO491wW8hLF01PpOBP99RdsghUs3x8Y3NLaGA_Mg';
 const LEADS_TAB = 'Leads';
 const LOG_TAB = 'Follow-up log';
-const LEADS_COLS = 41;      // A:AO
+const LEADS_COLS = 42;      // A:AP (AP: Bring in (expert))
 const TRACK_COL = 33;       // AG: Follow-up status, then AH:AK
 const OWNER_COL = 29;       // AC: Best follow-up
 const REROUTE_COL = 38;     // AL: Re-routed from, AM: Re-routed on, AN: Re-route note
+const BRING_COL = 42;       // AP: Bring in (expert)
 const PRIORITY_COL = 41;    // AO: Priority override
 const PRIORITIES = ['Tier C \u2013 low priority', 'Not a prospect \u2013 SG business owner / delegate'];
 const DASHBOARD_URL = 'https://piquantideas.github.io/Bni-sz-leads/dashboard/';
@@ -180,6 +181,8 @@ function reroute_(d) {
     from = sh.getRange(row, OWNER_COL).getDisplayValue();
     if (from === d.to) return reply_({ ok: false, error: 'This lead is already with ' + d.to });
     sh.getRange(row, OWNER_COL).setValue(d.to);
+    // If the lead goes to its "Bring in" teammate, the previous owner becomes the bring-in instead.
+    if (sh.getRange(row, BRING_COL).getDisplayValue() === d.to) sh.getRange(row, BRING_COL).setValue(from);
     sh.getRange(row, REROUTE_COL, 1, 3).setValues([[from, new Date(), (note ? note + ' ' : '') + '(re-routed by ' + d.by + ')']]);
     SpreadsheetApp.flush();
     lead = sh.getRange(row, 1, 1, LEADS_COLS).getDisplayValues()[0];
@@ -189,7 +192,7 @@ function reroute_(d) {
   }
 
   try { emailed = notify_(d.to, d.by, from, lead, note); } catch (err) { emailed = 'Email not sent: ' + err; }
-  return reply_({ ok: true, leadId: id, from: from, to: d.to, rerouted: [from, Utilities.formatDate(new Date(), 'Asia/Singapore', 'yyyy-MM-dd'), (note ? note + ' ' : '') + '(re-routed by ' + d.by + ')'], email: emailed, met: lead[29] });
+  return reply_({ ok: true, leadId: id, from: from, to: d.to, rerouted: [from, Utilities.formatDate(new Date(), 'Asia/Singapore', 'yyyy-MM-dd'), (note ? note + ' ' : '') + '(re-routed by ' + d.by + ')'], email: emailed, met: lead[29], bring: lead[41] || '' });
 }
 
 function notify_(to, by, from, lead, note) {
@@ -209,6 +212,7 @@ function notify_(to, by, from, lead, note) {
     'WeChat: ' + (lead[13] || '-') + ' | Phone: ' + (lead[12] || '-'),
     '',
     'Opening angle: ' + (lead[30] || '-'),
+    lead[41] ? 'Bring in: ' + lead[41] + ' - add them to a WeChat group with the lead once the lead is warm.' : '',
     'How we can help: ' + (lead[31] || '-'),
     note ? '\nNote from ' + by + ': ' + note : '',
     '',

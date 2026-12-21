@@ -232,7 +232,7 @@ html,body{margin:0;background:#fff}
           <li><b>Find your own list:</b> open <b>Lead database</b> and press your name under "My follow-ups". Tick "Open only" to hide closed leads.</li>
           <li><b>Start with Tier A</b>, then work down by score. Click any row or card to open its follow-up pop-up.</li>
           <li><b>In the pop-up</b> you'll see whether you met them, the opening angle, how the team can help, and a Chinese WeChat message to copy and edit.</li>
-          <li><b>"Needs intro"</b> means you didn't meet them – ask the teammate who did to introduce you on WeChat first. One owner, one message per lead.</li>
+          <li><b>You only follow up leads you met.</b> A <b>🤝 Bring in</b> name means a teammate's trade fits this lead better: open the conversation yourself, then pull them into a WeChat group once the lead is warm. The WeChat message already introduces them.</li>
           <li><b>Log every touch in the pop-up:</b> choose your name, then save the status, date, what they replied, the next step and the next date. It saves straight to the master sheet, and the dashboard updates for everyone.</li>
           <li><b>Red dates</b> are overdue next actions. The <b>Engagement strategy</b> tab has the expansion path, the July 2027 plan and the partners we still need.</li>
         </ol>
@@ -329,7 +329,7 @@ html,body{margin:0;background:#fff}
     <div class="bni-tablewrap" data-fetchpriority="low" id="lead-list">
       <table class="bni-table" data-source="filtered" data-row-key="Lead ID" id="lead-table">
         <thead><tr>
-          <th data-field="Lead ID">ID</th><th data-field="Name (English)">Name</th><th data-field="Name (Chinese)">中文名</th><th data-field="Company">Company</th><th data-field="Industry">Industry</th><th data-field="Priority tier">Tier</th><th data-field="Score">Score</th><th data-field="Best follow-up">Follow-up by</th><th>Met?</th><th data-field="Follow-up status">Status</th><th data-field="Next action date">Next action</th><th>Action</th>
+          <th data-field="Lead ID">ID</th><th data-field="Name (English)">Name</th><th data-field="Name (Chinese)">中文名</th><th data-field="Company">Company</th><th data-field="Industry">Industry</th><th data-field="Priority tier">Tier</th><th data-field="Score">Score</th><th data-field="Best follow-up">Follow-up by</th><th data-field="Bring in (expert)">Bring in</th><th data-field="Follow-up status">Status</th><th data-field="Next action date">Next action</th><th>Action</th>
         </tr></thead>
         <tbody data-draw="rows"></tbody>
       </table>
@@ -451,7 +451,7 @@ html,body{margin:0;background:#fff}
         <p class="bni-sub">Leads assigned to each of us, and the part each plays in the expansion path.</p>
         <div class="bni-miniwrap">
         <table class="bni-mini" data-source="by_owner_all" data-row-key="owner">
-          <thead><tr><th data-field="owner">Member</th><th data-field="A">Tier A</th><th data-field="B">Tier B</th><th data-field="intro">Need intro</th><th>Role in the path</th></tr></thead>
+          <thead><tr><th data-field="owner">Member</th><th data-field="A">Tier A</th><th data-field="B">Tier B</th><th data-field="intro">Bring-ins</th><th>Role in the path</th></tr></thead>
           <tbody data-draw="owners"></tbody>
         </table>
         </div>
@@ -683,7 +683,7 @@ dash.calc('by_owner_all', {
       const o = m.get(k); const t = r['Priority tier'];
       if (t === 'A' || t === 'B' || t === 'C') o[t]++;
       o.total++;
-      if (!/^Yes/.test(r['Follow-up member met them?'] || '')) o.intro++;
+      if (r['Bring in (expert)']) o.intro++;
       const st = r['Follow-up status'] || 'Not contacted';
       if (st !== 'Not contacted') o.contacted++;
       if (/^(Replied|Call|Proposal|Won)/.test(st)) o.engaged++;
@@ -1099,12 +1099,15 @@ window.bniSalute = (r) => {
   if (en.length >= 2) return en[en.length - 1] + '总';
   return (zh || String(r['Name (English)'] || '').replace(/\s*\(.*$/, '')).trim();
 };
+const BNI_TRADE = {'Celestine Koh': 'market entry, branding, EDB/EnterpriseSG', 'Vance Lim': 'incorporation, compliance, work passes', 'Jim Wong': 'commercial property, schools', 'Eisen': 'last-mile delivery, Jurong Island', 'Ian Tan': 'insurance, wealth planning'};
 window.bniMessage = (r) => {
   const t = BNI_TEAM[r['Best follow-up']] || BNI_TEAM['Celestine Koh'];
   const name = window.bniSalute(r);
+  const e = BNI_TEAM[r['Bring in (expert)']];
+  const bring = e && e !== t ? `\n\n另外，我的BNI队友${e.zh}来自${e.co}，${e.what}。您如果有这方面的需要，我很乐意拉个群介绍你们认识。` : '';
   const co = /[\u4e00-\u9fff]/.test(r['Company'] || '') ? `看到${r['Company']}的业务，` : '看到贵司的业务，';
   const met = /^Yes/.test(r['Follow-up member met them?'] || '') ? '很高兴在深圳BNI大会上认识您！' : '我的BNI Abundance队友在深圳BNI大会上认识了您，特别推荐我们认识。';
-  return `${name}${/[A-Za-z)]$/.test(name) ? ' ' : ''}您好，我是新加坡BNI Abundance分会的${t.zh}，来自${t.co}。${met}\n\n${co}我想和您分享：我们BNI Abundance团队是中国企业出海新加坡的长期合作伙伴，我${t.what}。\n\n方便的话，下周约个121，聊聊您在新加坡或东南亚的计划？也很乐意为您引荐我们在新加坡的资源。`;
+  return `${name}${/[A-Za-z)]$/.test(name) ? ' ' : ''}您好，我是新加坡BNI Abundance分会的${t.zh}，来自${t.co}。${met}\n\n${co}我想和您分享：我们BNI Abundance团队是中国企业出海新加坡的长期合作伙伴，我${t.what}。${bring}\n\n方便的话，下周约个121，聊聊您在新加坡或东南亚的计划？也很乐意为您引荐我们在新加坡的资源。`;
 };
 
 dash.draw('acards', (el) => {
@@ -1127,7 +1130,7 @@ dash.draw('acards', (el) => {
     ch('Score ' + r['Score'], '', null);
     ch('→ ' + (r['Best follow-up'] || '—'), 'g', null);
     ch(r['Lead type'] || '', 'g', 'Lead type');
-    if (!/^Yes/.test(r['Follow-up member met them?'] || '')) ch('Needs intro', 'warn', null);
+    if (r['Bring in (expert)']) ch('🤝 + ' + r['Bring in (expert)'], 'rr', 'Bring in (expert)');
     if (r['Re-routed from']) ch('↪ from ' + r['Re-routed from'], 'rr', null);
     const ang = document.createElement('div'); ang.className = 'ang'; ang.textContent = r['Opening angle'] || '';
     c.append(nm, co, chips, ang);
@@ -1176,6 +1179,12 @@ dash.draw('detail', (el) => {
   const metv = mk('span', 'bni-chip ' + (metYes ? '' : 'warn'), metYes ? 'Met them in Shenzhen' : (r['Follow-up member met them?'] || '—'));
   ph.append(lead, metv);
   play.append(ph);
+  if (r['Bring in (expert)']) {
+    const bi = mk('div', 'bni-reroute'); bi.style.marginTop = '10px';
+    bi.append(document.createTextNode('🤝 Bring in '), mk('b', null, r['Bring in (expert)'], 'Bring in (expert)'),
+      document.createTextNode(' (' + (BNI_TRADE[r['Bring in (expert)']] || 'teammate') + '). Open the conversation yourself, then add them to a WeChat group with this lead once they reply.'));
+    play.append(bi);
+  }
   const f = (k, field) => { const w = mk('div', 'bni-f'); w.append(mk('div', 'k', k), mk('div', 'v', r[field] || '—', field)); return w; };
   const pg = mk('div', 'bni-grid'); pg.append(f('Opening angle', 'Opening angle'), f('How the team can help', 'How we can help'));
   play.append(pg);
@@ -1225,7 +1234,7 @@ dash.draw('rows', (tb) => {
     const oc = cell(r['Best follow-up']);
     if (r['Re-routed from']) { const rc = document.createElement('span'); rc.className = 'bni-chip rr'; rc.style.marginLeft = '6px'; rc.textContent = '↪ from ' + r['Re-routed from']; oc.append(rc); }
     if (r['Priority override']) { const lc = document.createElement('span'); lc.className = 'bni-chip low'; lc.style.marginLeft = '6px'; lc.textContent = /^Not a prospect/.test(r['Priority override']) ? 'Not a prospect' : 'Low priority'; tt.append(lc); }
-    cell(/^Yes/.test(r['Follow-up member met them?'] || '') ? 'Yes' : 'Needs intro');
+    cell(r['Bring in (expert)'] ? '🤝 ' + r['Bring in (expert)'] : '');
     const stv = r['Follow-up status'] || 'Not contacted';
     const sc = cell(''); const sp = document.createElement('span'); sp.className = 'bni-st ' + bniStClass(stv); sp.textContent = stv; sc.append(sp);
     const nd = String(r['Next action date'] || '').slice(0, 10);
@@ -1478,7 +1487,7 @@ dash.draw('countries', (tb) => bniMiniRows(tb, 'by_country', 3, (r, c) => { c(r.
         const res = await post({action: 'reroute', key: store.get(KEY), by: bySel.value, to: toSel.value, leadId: r['Lead ID'], note: note.value});
         if (!res.ok) throw new Error(res.error || 'Not re-routed');
         window.bniLastRerouted = {id: r['Lead ID'], msg: `Re-routed to ${res.to} ✓ ${res.email || ''}`};
-        bniPatchLead(r['Lead ID'], {'Best follow-up': res.to, 'Re-routed from': res.rerouted[0] || null, 'Re-routed on': res.rerouted[1] || null, 'Re-route note': res.rerouted[2] || null, 'Follow-up member met them?': res.met || r['Follow-up member met them?']});
+        bniPatchLead(r['Lead ID'], {'Best follow-up': res.to, 'Re-routed from': res.rerouted[0] || null, 'Re-routed on': res.rerouted[1] || null, 'Re-route note': res.rerouted[2] || null, 'Follow-up member met them?': res.met || r['Follow-up member met them?'], 'Bring in (expert)': res.bring != null ? (res.bring || null) : r['Bring in (expert)']});
       } catch (e3) {
         go.disabled = false; go.textContent = 'Re-route & email them'; rmsg.className = 'bad';
         rmsg.textContent = /password/i.test(String(e3)) ? 'Your session has expired – sign out and in again.' : 'Not re-routed: ' + String(e3.message || e3);
