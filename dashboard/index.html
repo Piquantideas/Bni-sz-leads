@@ -323,7 +323,7 @@ html,body{margin:0;background:#fff}
   <section class="bni-panel" id="tasks" role="tabpanel" hidden>
     <div class="bni-card">
       <h2>My tasks</h2>
-      <p class="bni-sub">Pick your name to see what to do next: follow-ups due, teammates to bring into a WeChat group, leads still to contact, and leads a teammate is bringing you into. Click any task to open the lead.</p>
+      <p class="bni-sub">Pick your name to see what to do next: follow-ups due, teammates to bring into a WeChat group, leads already in progress, leads still to contact, and leads a teammate is bringing you into. Click any task to open the lead.</p>
       <div class="bni-chips" role="group" aria-label="Whose tasks">
         <button class="bni-mebtn" type="button" data-taskme="Celestine Koh" aria-pressed="false">Celestine</button>
         <button class="bni-mebtn" type="button" data-taskme="Vance Lim" aria-pressed="false">Vance</button>
@@ -972,7 +972,7 @@ dash.calc('filtered', {
 
 dash.calc('my_tasks', {
   inputs: ['leads'], title: 'My tasks',
-  description: 'For the member picked in My tasks: follow-ups due within 3 days (or overdue), warm leads where it is time to bring in the teammate, leads not contacted yet (Tier A first), and leads where a teammate is bringing this member in.',
+  description: 'For the member picked in My tasks: follow-ups due within 3 days (or overdue), warm leads where it is time to bring in the teammate, other leads already contacted (in progress), leads not contacted yet (Tier A first), and leads where a teammate is bringing this member in.',
   fn: (leads) => {
     const me = dash.params().me || '';
     if (!me) return [];
@@ -999,6 +999,18 @@ dash.calc('my_tasks', {
       .forEach((r) => add('you', r, r['Brought in on']
         ? r['Best follow-up'] + ' added you to a WeChat group on ' + d10(r['Brought in on']) + '. Say hello and follow up on your side.'
         : r['Best follow-up'] + ' will add you to a WeChat group once they reply (now: ' + st(r) + '). Nothing to do yet.', {ready: !!r['Brought in on']}));
+    const listed = new Set(out.filter((t) => t.sec === 'due' || t.sec === 'bring').map((t) => t.id));
+    const lastLine = (v) => String(v || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).pop() || '';
+    mine.filter((r) => st(r) !== 'Not contacted' && !closed(r) && !listed.has(r['Lead ID']))
+      .sort((a, b) => (warm(b) ? 1 : 0) - (warm(a) ? 1 : 0) || tierN(a) - tierN(b) || (b['Score'] ?? 0) - (a['Score'] ?? 0))
+      .forEach((r) => {
+        const bits = [];
+        if (lastLine(r['Their reply / notes'])) bits.push('Latest: ' + lastLine(r['Their reply / notes']));
+        const nd = d10(r['Next action date']);
+        bits.push(r['Next step'] ? 'Next: ' + r['Next step'] + (nd ? ' (' + nd + ')' : ' – no date set yet') : (nd ? 'Next action on ' + nd : 'No next step yet – open it and add one'));
+        add('active', r, bits.join(' · '), {last: d10(r['Last contact date'])});
+      });
+    mine.filter((r) => closed(r)).forEach((r) => add('closed', r, lastLine(r['Their reply / notes']) || r['Next step'] || 'Closed'));
     const later = mine.filter((r) => r['Bring in (expert)'] && !r['Brought in on'] && !warm(r) && !closed(r) && r['Bring in (expert)'] !== me).length;
     out.forEach((t) => { t.later = later; });
     if (!out.length) out.push({sec: 'none', later});
@@ -1088,12 +1100,12 @@ dash.draw('tasks', (el) => {
   const by = (s) => rows.filter((t) => t.sec === s);
   const later = d.data.length ? d.data[0].later : 0;
   const first = me.split(' ')[0];
-  const due = by('due'), bring = by('bring'), reach = by('reach'), you = by('you');
+  const due = by('due'), bring = by('bring'), reach = by('reach'), you = by('you'), active = by('active'), closedL = by('closed');
   const youReady = you.filter((t) => t.ready);
   const sum = mk('p', 'bni-tasksum');
   const b = (n) => mk('b', null, String(n));
   const pl = (n, one, many) => ' ' + (n === 1 ? one : many);
-  sum.append(document.createTextNode(first + ': '), b(due.length), document.createTextNode(pl(due.length, 'follow-up', 'follow-ups') + ' due, '), b(bring.length), document.createTextNode(pl(bring.length, 'teammate', 'teammates') + ' to bring in, '),
+  sum.append(document.createTextNode(first + ': '), b(due.length), document.createTextNode(pl(due.length, 'follow-up', 'follow-ups') + ' due, '), b(bring.length), document.createTextNode(pl(bring.length, 'teammate', 'teammates') + ' to bring in, '), b(active.length), document.createTextNode(pl(active.length, 'lead', 'leads') + ' in progress, '),
     b(reach.length), document.createTextNode(pl(reach.length, 'lead', 'leads') + ' to contact (' + reach.filter((t) => t.tier === 'A').length + ' Tier A), and '), b(youReady.length), document.createTextNode(pl(youReady.length, 'group', 'groups') + ' you were added to.'));
   el.append(sum);
   const card = (t, i) => {
@@ -1107,6 +1119,7 @@ dash.draw('tasks', (el) => {
     if (t.sec === 'you') chips.append(mk('span', 'bni-chip g', 'Owner: ' + t.owner));
     else if (t.bring && t.bring !== me) chips.append(mk('span', 'bni-chip rr', '🤝 + ' + t.bring));
     if (t.late) chips.append(mk('span', 'bni-chip', 'Overdue'));
+    if (t.last) chips.append(mk('span', 'bni-chip g', 'Last contact ' + t.last));
     const what = mark(mk('div', 'do', t.what), 'what');
     c.append(nm, co, chips, what);
     const open = () => bniOpenLead(t.id);
@@ -1128,8 +1141,13 @@ dash.draw('tasks', (el) => {
   };
   section('1 · Follow-ups due', 'Next action date is today, in the next 3 days, or already passed. Log what happened in the pop-up and set the next date.', due, 12, 'Nothing due – nice.');
   section('2 · Bring a teammate in', 'These leads replied. Create a WeChat group with the lead and your teammate, introduce them, then press "Brought in ✓" in the pop-up – your teammate gets an email.' + (later ? ' ' + later + ' more leads have a teammate to bring in once they reply.' : ''), bring, 12, later ? 'None yet – they appear here as soon as a lead replies (' + later + ' waiting).' : 'No teammates to bring in.');
-  section('3 · Reach out', 'Leads you met that you haven\'t contacted yet, Tier A first. Copy the WeChat message in the pop-up, send it, then set the status to "Messaged".', reach, 9, 'Everyone has been contacted.');
-  section('4 · Teammates bringing you in', 'Leads where your trade fits. Ones you\'ve been added to come first – say hello in the group. The rest wait until the owner gets a reply.', you, 9, 'No teammate is bringing you in yet.');
+  section('3 · In progress', 'Leads you have already contacted. Open one to add their latest reply, change the status or set the next date. Replied leads come first.', active, 12, 'None yet – leads move here once you save a status other than "Not contacted".');
+  section('4 · Reach out', 'Leads you met that you haven\'t contacted yet, Tier A first. Copy the WeChat message in the pop-up, send it, then set the status to "Messaged".', reach, 9, 'Everyone has been contacted.');
+  section('5 · Teammates bringing you in', 'Leads where your trade fits. Ones you\'ve been added to come first – say hello in the group. The rest wait until the owner gets a reply.', you, 9, 'No teammate is bringing you in yet.');
+  if (closedL.length) {
+    const s = mk('details', 'bni-tsec bni-tmore'); s.append(mk('summary', null, 'Closed leads (' + closedL.length + ') – Won, Not now, or no response'));
+    const g = mk('div', 'bni-tlist'); closedL.forEach((t) => g.append(card(t))); s.append(g); el.append(s);
+  }
 });
 
 dash.draw('kpi', (el) => {
